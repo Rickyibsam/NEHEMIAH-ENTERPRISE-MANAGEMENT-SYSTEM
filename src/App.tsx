@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
+import { AuthGate } from "./components/AuthGate";
 import {
   ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness,
   Building2, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
@@ -25,7 +26,7 @@ const nav = [
   { label: "Administration", items: [{ name: "Module centre", icon: Blocks }, { name: "Reports", icon: FileBarChart }, { name: "Access & security", icon: ShieldCheck }, { name: "Settings", icon: Settings2 }] }
 ];
 
-function App() {
+function DashboardApp() {
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -226,4 +227,4 @@ function ModuleCard({ item, onClick }: { item: ModuleItem; onClick: () => void }
   const Icon = item.icon;
   return <button className="module-card" onClick={onClick}><div className="module-card-top"><div className="module-icon"><Icon size={19}/></div><span className={item.status === "Live" ? "status-live" : "status-soon"}><i/>{item.status}</span></div><strong>{item.name}</strong><p>{item.detail}</p><div className="module-card-foot"><span>{item.group}</span><ArrowUpRight size={15}/></div></button>;
 }
-export default App;
+export default function App() { return <AuthGate><DashboardApp /></AuthGate>; }
