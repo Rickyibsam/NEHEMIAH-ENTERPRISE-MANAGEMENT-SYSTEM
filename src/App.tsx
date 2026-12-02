@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness,
-  Building2, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
+  ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness,
+  Building2, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
   Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard,
   LifeBuoy, Menu, Package, Plus, Search, Settings2, ShieldCheck, ShoppingCart,
   Sparkles, Users, Wallet, X
