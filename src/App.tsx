@@ -26,7 +26,8 @@ const nav = [
   { label: "Administration", items: [{ name: "Module centre", icon: Blocks }, { name: "Reports", icon: FileBarChart }, { name: "Access & security", icon: ShieldCheck }, { name: "Settings", icon: Settings2 }] }
 ];
 
-function DashboardApp() {\n  const { name: tenantName } = useTenant();
+function DashboardApp() {
+  const { name: tenantName } = useTenant();
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
