@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { provisionTenant, supabase } from "../lib/supabase";
 
-type TenantOption = { tenant_id: string; tenant_name?: string };
+type TenantOption = { tenant_id: string; tenant_name?: string };\nconst TenantContext = createContext<{ id: string; name: string }>({ id: "", name: "" });\nexport function useTenant() { return useContext(TenantContext); }
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session,setSession]=useState<Session|null>(null);
   const [tenants,setTenants]=useState<TenantOption[]>([]);
@@ -84,5 +84,5 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if(!selectedTenant) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><h1>Select workspace</h1><p>Choose an organization to continue.</p><select className="auth-select" value={selectedTenant} onChange={e=>setSelectedTenant(e.target.value)}><option value="">Select workspace</option>{tenants.map(t=><option key={t.tenant_id} value={t.tenant_id}>{t.tenant_name}</option>)}</select><button className="auth-switch" onClick={()=>supabase!.auth.signOut()}>Sign out</button></section></main>;
 
-  return <>{children}</>;
+  return <TenantContext.Provider value={{ id: selectedTenant, name: tenants.find(t=>t.tenant_id===selectedTenant)?.tenant_name ?? "Workspace" }}>{children}</TenantContext.Provider>;
 }
