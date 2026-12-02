@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npm run build
+      - name: Build application\n        run: npm run build\n        env:\n          VITE_SUPABASE_URL: https://qfrewglffsngskeyshnh.supabase.co\n          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_H7ou3Zg-l0N5sBVQ21WURQ_5swjbleg
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
