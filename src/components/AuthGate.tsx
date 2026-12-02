@@ -1,0 +1,88 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { provisionTenant, supabase } from "../lib/supabase";
+
+type TenantOption = { tenant_id: string; tenant_name?: string };
+export function AuthGate({ children }: { children: ReactNode }) {
+  const [session,setSession]=useState<Session|null>(null);
+  const [tenants,setTenants]=useState<TenantOption[]>([]);
+  const [selectedTenant,setSelectedTenant]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState(false);
+  const [mode,setMode]=useState<"login"|"signup">("login");
+  const [message,setMessage]=useState("");
+  const [error,setError]=useState("");
+  const [orgName,setOrgName]=useState("");
+  const [slug,setSlug]=useState("");
+  const [currency,setCurrency]=useState("USD");
+  const [country,setCountry]=useState("");
+
+  useEffect(()=>{
+    if(!supabase){setLoading(false);return;}
+    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));
+    return ()=>subscription.unsubscribe();
+  },[]);
+
+  useEffect(()=>{
+    if(!supabase||!session){setTenants([]);setSelectedTenant("");return;}
+    let alive=true;
+    supabase.from("memberships").select("tenant_id, tenants(name)").eq("user_id",session.user.id).eq("status","active")
+      .then(({data,error:queryError})=>{
+        if(!alive)return;
+        if(queryError){setError(queryError.message);return;}
+        const rows=(data??[]).map((row:any)=>({tenant_id:row.tenant_id,tenant_name:row.tenants?.name??"Workspace"}));
+        setTenants(rows);
+        setSelectedTenant(current=>current&&rows.some(x=>x.tenant_id===current)?current:(rows[0]?.tenant_id??""));
+      });
+    return ()=>{alive=false;};
+  },[session]);
+
+  if(!supabase) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><h1>Database connection required</h1><p>Set the Supabase project URL and publishable key in the Cloudflare build environment, then rebuild the application.</p></section></main>;
+  if(loading) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><p>Loading secure workspace…</p></section></main>;
+
+  async function submitAuth(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();setBusy(true);setError("");setMessage("");
+    const form=new FormData(e.currentTarget);const email=String(form.get("email")??"").trim();const password=String(form.get("password")??"");
+    try{
+      if(mode==="login"){
+        const {error:authError}=await supabase!.auth.signInWithPassword({email,password});
+        if(authError)throw authError;
+      }else{
+        const {data,error:authError}=await supabase!.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});
+        if(authError)throw authError;
+        if(!data.session)setMessage("Account created. Check your email to confirm the account, then sign in.");
+        else setMessage("Account created successfully.");
+      }
+    }catch(err){setError(err instanceof Error?err.message:"Authentication failed.");}
+    finally{setBusy(false);}
+  }
+
+  async function createWorkspace(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();setBusy(true);setError("");setMessage("");
+    try{
+      const result=await provisionTenant({name:orgName,slug,company_name:orgName,country_code:country||undefined,currency});
+      setTenants([{tenant_id:result.tenant_id,tenant_name:orgName}]);setSelectedTenant(result.tenant_id);
+      setMessage("Your organization workspace is ready.");
+    }catch(err){setError(err instanceof Error?err.message:"Workspace creation failed.");}
+    finally{setBusy(false);}
+  }
+
+  if(!session) return <main className="auth-shell"><section className="auth-card">
+    <div className="auth-brand">NEHEMIAH <span>ERP</span></div><div className="auth-kicker">A NOSHAAB TECH PRODUCT</div>
+    <h1>{mode==="login"?"Welcome back":"Create your account"}</h1><p>Sign in securely to access your enterprise workspace.</p>
+    <form className="auth-form" onSubmit={submitAuth}><label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@company.com"/></label><label>Password<input name="password" type="password" minLength={8} autoComplete={mode==="login"?"current-password":"new-password"} required placeholder="At least 8 characters"/></label><button className="button button-gold" disabled={busy}>{busy?"Please wait…":mode==="login"?"Sign in":"Create account"}</button></form>
+    {message&&<p className="auth-message">{message}</p>}{error&&<p className="auth-error">{error}</p>}
+    <button className="auth-switch" onClick={()=>{setMode(mode==="login"?"signup":"login");setMessage("");setError("");}}>{mode==="login"?"New to NEHEMIAH? Create an account":"Already registered? Sign in"}</button>
+  </section></main>;
+
+  if(!tenants.length) return <main className="auth-shell"><section className="auth-card">
+    <div className="auth-brand">NEHEMIAH <span>ERP</span></div><div className="auth-kicker">ORGANIZATION SETUP</div><h1>Create your workspace</h1><p>Set up your organization and initial company. You will become its Tenant Administrator.</p>
+    <form className="auth-form" onSubmit={createWorkspace}><label>Organization name<input value={orgName} onChange={e=>setOrgName(e.target.value)} required minLength={2} placeholder="Your organization"/></label><label>Workspace URL ID<input value={slug} onChange={e=>setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,"-"))} required minLength={3} maxLength={50} pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]" placeholder="your-company"/></label><div className="auth-two"><label>Country code<input value={country} onChange={e=>setCountry(e.target.value.toUpperCase())} maxLength={2} placeholder="US"/></label><label>Base currency<select value={currency} onChange={e=>setCurrency(e.target.value)}><option>USD</option><option>EUR</option><option>GBP</option><option>PKR</option><option>AED</option><option>SAR</option><option>CAD</option><option>AUD</option></select></label></div><button className="button button-gold" disabled={busy}>{busy?"Creating…":"Create secure workspace"}</button></form>
+    {error&&<p className="auth-error">{error}</p>}{message&&<p className="auth-message">{message}</p>}<button className="auth-switch" onClick={()=>supabase!.auth.signOut()}>Sign out</button>
+  </section></main>;
+
+  if(!selectedTenant) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><h1>Select workspace</h1><p>Choose an organization to continue.</p><select className="auth-select" value={selectedTenant} onChange={e=>setSelectedTenant(e.target.value)}><option value="">Select workspace</option>{tenants.map(t=><option key={t.tenant_id} value={t.tenant_id}>{t.tenant_name}</option>)}</select><button className="auth-switch" onClick={()=>supabase!.auth.signOut()}>Sign out</button></section></main>;
+
+  return <>{children}</>;
+}
