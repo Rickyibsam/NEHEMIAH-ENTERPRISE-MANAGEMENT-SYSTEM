@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { AuthGate } from "./components/AuthGate";
+import { AuthGate, useTenant } from "./components/AuthGate";
 import {
   ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness,
   Building2, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
@@ -26,7 +26,7 @@ const nav = [
   { label: "Administration", items: [{ name: "Module centre", icon: Blocks }, { name: "Reports", icon: FileBarChart }, { name: "Access & security", icon: ShieldCheck }, { name: "Settings", icon: Settings2 }] }
 ];
 
-function DashboardApp() {
+function DashboardApp() {\n  const { name: tenantName } = useTenant();
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,7 +39,7 @@ function DashboardApp() {
   return <div className="app-shell">
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="brand"><div className="brand-mark"><Command size={22}/></div><div><strong>NEHEMIAH</strong><span>ENTERPRISE SYSTEM</span></div><button className="mobile-close" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
-      <div className="workspace-switch"><div className="workspace-icon">N</div><div><small>WORKSPACE</small><strong>Nehemiah Group</strong></div><ChevronDown size={15}/></div>
+      <div className="workspace-switch"><div className="workspace-icon">N</div><div><small>WORKSPACE</small><strong>{tenantName}</strong></div><ChevronDown size={15}/></div>
       <div className="side-scroll">{nav.map(section => <div className="nav-section" key={section.label}><p>{section.label}</p>{section.items.map(item => <button key={item.name} className={active === item.name ? "nav-item active" : "nav-item"} onClick={() => select(item.name)}><item.icon size={17}/><span>{item.name}</span>{item.name === "My tasks" && <i className="nav-count">4</i>}</button>)}</div>)}</div>
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><LifeBuoy size={17}/></div><strong>Need a hand?</strong><span>Visit the help centre for guidance.</span><button onClick={() => select("Help centre")}>Open help centre <ArrowUpRight size={13}/></button></div><div className="user-profile"><div className="avatar">RH</div><div><strong>Workspace Admin</strong><span>System administrator</span></div><ChevronDown size={15}/></div></div>
     </aside>
