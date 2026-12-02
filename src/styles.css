@@ -26,3 +26,22 @@
 .workflow-form .button{align-self:flex-start}
 .workflow-heading{margin:20px 0 10px}
 @media(max-width:700px){.workflow-grid{grid-template-columns:1fr}}
+
+
+.auth-shell{min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 85% 12%,#e8dfc9 0,transparent 32%),linear-gradient(135deg,#eef0f1,#f8f7f3 55%,#e9e5dc)}
+.auth-card{width:min(100%,440px);background:#fff;border:1px solid #e5e2da;border-radius:16px;padding:34px;box-shadow:0 22px 70px #22222212}
+.auth-brand{font:800 19px Manrope;letter-spacing:2px;color:#292d30}.auth-brand span{color:#b38d4d}
+.auth-kicker{margin-top:24px;font-size:9px;font-weight:800;letter-spacing:1.7px;color:#a17e43}
+.auth-card h1{font:750 25px Manrope;letter-spacing:-.6px;margin:9px 0;color:#292d30}
+.auth-card>p{font-size:12px;line-height:1.6;color:#7c8387;margin:0 0 22px}
+.auth-form{display:flex;flex-direction:column;gap:14px;margin-top:22px}
+.auth-form label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:#555d61}
+.auth-form input,.auth-form select,.auth-select{height:41px;border:1px solid #e2e4e4;border-radius:7px;padding:0 11px;background:#fff;color:#303639;font-size:12px;outline:none}
+.auth-form input:focus,.auth-form select:focus,.auth-select:focus{border-color:#c6a15b;box-shadow:0 0 0 3px #c6a15b22}
+.auth-form .button{height:42px;justify-content:center;margin-top:4px}
+.auth-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.auth-two label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:#555d61}
+.auth-switch{border:0;background:transparent;color:#94733e;font-size:11px;font-weight:700;padding:14px 0 0}
+.auth-message,.auth-error{padding:10px 12px;border-radius:7px;font-size:11px!important;margin:14px 0 0!important}
+.auth-message{background:#edf7ef;color:#28633a!important}.auth-error{background:#fff0ed;color:#a13d2c!important}
+.auth-select{width:100%;margin:12px 0}
+@media(max-width:480px){.auth-card{padding:25px 20px}.auth-two{grid-template-columns:1fr}}
