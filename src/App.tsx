@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness,
   Building2, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
@@ -81,7 +81,7 @@ function ProjectWorkspace() {
   const [draft, setDraft] = useState({ name: "", client: "", location: "", type: "Commercial building", budget: "", start: "", finish: "" });
   const visible = projects.filter(p => (filter === "All" || p.status === filter) && (p.name + p.client + p.location + p.id).toLowerCase().includes(search.toLowerCase()));
   const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
-  const addProject = (e: React.FormEvent<HTMLFormElement>) => {
+  const addProject = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const budget = Number(draft.budget);
     if (!draft.name.trim() || !draft.client.trim() || !Number.isFinite(budget) || budget <= 0) return;
