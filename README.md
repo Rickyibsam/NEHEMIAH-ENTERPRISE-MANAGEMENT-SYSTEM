@@ -25,5 +25,5 @@ The product takes its management inspiration from the book of Nehemiah: purposef
 - [Development roadmap](docs/ROADMAP.md)
 - [Brand and UI system](docs/BRAND-UI.md)
 
-## Status
-**Planning / architecture foundation.** No production database, hosting provider, deployment pipeline or technology stack has been connected or selected yet. Implementation must follow the approved architecture and security design.
+## Initial application foundation\n- React + TypeScript + Vite dashboard shell.\n- Grey + metallic gold enterprise visual system.\n- Responsive navigation, KPI preview, activity feed and searchable module centre.\n- Cloudflare Workers static asset configuration and GitHub Actions deployment workflow.\n\n## Status
+**Planning / architecture foundation.** The initial React + TypeScript dashboard foundation is now in the repository. Cloudflare Workers is the selected hosting/deployment target. Production database, authentication, tenant isolation and business workflows are not connected yet and will be implemented as separate, security-reviewed phases.
