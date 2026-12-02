@@ -79,6 +79,23 @@ function ProjectWorkspace() {
     { id: "PRJ-0004", name: "East Link Road Upgrade", client: "Municipal Infrastructure Authority", location: "Doha, Qatar", type: "Infrastructure", status: "On hold", progress: 24, budget: 2100000, spent: 610000, start: "2026-01-10", finish: "2026-12-20" }
   ]);
   const [draft, setDraft] = useState({ name: "", client: "", location: "", type: "Commercial building", budget: "", start: "", finish: "" });
+  type TaskRecord = { id: number; title: string; owner: string; due: string; status: "Open" | "Done" };
+  type BoqRecord = { id: number; code: string; description: string; unit: string; quantity: number; rate: number };
+  type DiaryRecord = { id: number; date: string; site: string; weather: string; work: string; workforce: number };
+  const [tasks, setTasks] = useState<TaskRecord[]>([
+    { id: 1, title: "Approve construction drawings", owner: "Project Manager", due: "2026-12-08", status: "Open" },
+    { id: 2, title: "Complete site mobilisation plan", owner: "Site Engineer", due: "2026-12-10", status: "Open" },
+    { id: 3, title: "Confirm long-lead material schedule", owner: "Procurement Lead", due: "2026-12-05", status: "Done" }
+  ]);
+  const [taskDraft, setTaskDraft] = useState({ title: "", owner: "", due: "" });
+  const [boq, setBoq] = useState<BoqRecord[]>([
+    { id: 1, code: "A-001", description: "Site clearance and preparation", unit: "m²", quantity: 1200, rate: 4.5 },
+    { id: 2, code: "B-010", description: "Reinforced concrete works", unit: "m³", quantity: 180, rate: 165 },
+    { id: 3, code: "C-020", description: "Blockwork masonry", unit: "m²", quantity: 950, rate: 28 }
+  ]);
+  const [boqDraft, setBoqDraft] = useState({ code: "", description: "", unit: "m²", quantity: "", rate: "" });
+  const [diary, setDiary] = useState<DiaryRecord[]>([]);
+  const [diaryDraft, setDiaryDraft] = useState({ date: "2026-12-02", site: "", weather: "Clear", work: "", workforce: "0" });
   const visible = projects.filter(p => (filter === "All" || p.status === filter) && (p.name + p.client + p.location + p.id).toLowerCase().includes(search.toLowerCase()));
   const money = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
   const addProject = (e: FormEvent<HTMLFormElement>) => {
@@ -114,7 +131,44 @@ function ProjectWorkspace() {
       <div className="project-feature-grid"><div className="panel project-feature"><CalendarRange/><strong>Schedule & milestones</strong><p>Build work breakdown structures, dependencies, critical path and milestone baselines.</p><button onClick={()=>setTab("Tasks & schedule")}>Open schedule <ArrowUpRight size={13}/></button></div><div className="panel project-feature"><CircleDollarSign/><strong>BOQ & cost control</strong><p>Manage quantities, rates, commitments, actuals, forecasts and cost variance.</p><button onClick={()=>setTab("BOQ & cost")}>Open cost control <ArrowUpRight size={13}/></button></div><div className="panel project-feature"><ClipboardCheck/><strong>Site quality & safety</strong><p>Record inspections, non-conformances, incidents and corrective actions.</p><button onClick={()=>setTab("Quality & safety")}>Open quality & safety <ArrowUpRight size={13}/></button></div></div>
     </>}
     {tab === "Project register" && <><div className="project-register-toolbar"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search project, client or location..."/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All</option><option>Planning</option><option>In progress</option><option>On hold</option></select><span>{visible.length} projects</span></div><div className="project-list">{visible.map(p=><ProjectLine key={p.id} project={p} money={money}/>)}</div></>}
-    {tab !== "Overview" && tab !== "Project register" && <div className="panel project-coming"><div className="placeholder-icon">{tab === "Tasks & schedule" ? <ListChecks/> : tab === "BOQ & cost" ? <CircleDollarSign/> : tab === "Site diary" ? <MapPin/> : tab === "Documents" ? <FileText/> : tab === "Quality & safety" ? <AlertTriangle/> : <ClipboardCheck/>}</div><span className="preview-label">MODULE FOUNDATION</span><h3>{tab}</h3><p>This workspace is mapped into the Project & Construction Management suite. Its detailed workflows, data records, approvals and reporting are scheduled for the next development stages.</p><div className="project-coming-points"><span><CheckCircle2 size={14}/> Project-linked records</span><span><CheckCircle2 size={14}/> Role-based approvals</span><span><CheckCircle2 size={14}/> Audit history and reporting</span></div></div>}
+    {tab === "Tasks & schedule" && <section className="panel project-data-panel">
+      <div className="panel-heading"><div><h3>Tasks & schedule</h3><p>{tasks.filter(t=>t.status==="Done").length} of {tasks.length} tasks completed · Add and update project actions</p></div></div>
+      <form className="inline-entry-form" onSubmit={e=>{e.preventDefault();if(!taskDraft.title.trim())return;setTasks(rows=>[{id:Math.max(0,...rows.map(t=>t.id))+1,title:taskDraft.title.trim(),owner:taskDraft.owner.trim()||"Unassigned",due:taskDraft.due,status:"Open"},...rows]);setTaskDraft({title:"",owner:"",due:""});}}>
+        <input required aria-label="Task title" placeholder="Task or milestone title" value={taskDraft.title} onChange={e=>setTaskDraft({...taskDraft,title:e.target.value})}/>
+        <input aria-label="Task owner" placeholder="Responsible person" value={taskDraft.owner} onChange={e=>setTaskDraft({...taskDraft,owner:e.target.value})}/>
+        <input aria-label="Due date" type="date" value={taskDraft.due} onChange={e=>setTaskDraft({...taskDraft,due:e.target.value})}/>
+        <button className="button button-gold" type="submit"><Plus size={14}/> Add task</button>
+      </form>
+      <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Task / milestone</th><th>Owner</th><th>Due date</th><th>Status</th><th>Action</th></tr></thead><tbody>{tasks.map(t=><tr key={t.id}><td>{t.title}</td><td>{t.owner}</td><td>{t.due||"—"}</td><td><span className={"project-status "+(t.status==="Done"?"in-progress":"")}>{t.status}</span></td><td><button className="text-button" onClick={()=>setTasks(rows=>rows.map(x=>x.id===t.id?{...x,status:x.status==="Done"?"Open":"Done"}:x))}>{t.status==="Done"?"Reopen":"Mark done"}</button></td></tr>)}</tbody></table></div>
+    </section>}
+    {tab === "BOQ & cost" && <section className="panel project-data-panel">
+      <div className="panel-heading"><div><h3>Bill of Quantities & cost control</h3><p>Enter measured work items, quantities and unit rates</p></div><div className="boq-total"><small>Current BOQ total</small><strong>{money(boq.reduce((sum,item)=>sum+item.quantity*item.rate,0))}</strong></div></div>
+      <form className="inline-entry-form boq-entry" onSubmit={e=>{e.preventDefault();const quantity=Number(boqDraft.quantity),rate=Number(boqDraft.rate);if(!boqDraft.description.trim()||quantity<=0||rate<0)return;setBoq(rows=>[...rows,{id:Math.max(0,...rows.map(x=>x.id))+1,code:boqDraft.code.trim()||"—",description:boqDraft.description.trim(),unit:boqDraft.unit,quantity,rate}]);setBoqDraft({code:"",description:"",unit:"m²",quantity:"",rate:""});}}>
+        <input aria-label="BOQ item code" placeholder="Item code" value={boqDraft.code} onChange={e=>setBoqDraft({...boqDraft,code:e.target.value})}/>
+        <input required aria-label="BOQ description" placeholder="Work description" value={boqDraft.description} onChange={e=>setBoqDraft({...boqDraft,description:e.target.value})}/>
+        <input aria-label="Unit" placeholder="Unit" value={boqDraft.unit} onChange={e=>setBoqDraft({...boqDraft,unit:e.target.value})}/>
+        <input required aria-label="Quantity" type="number" min="0.001" step="any" placeholder="Qty" value={boqDraft.quantity} onChange={e=>setBoqDraft({...boqDraft,quantity:e.target.value})}/>
+        <input required aria-label="Unit rate" type="number" min="0" step="any" placeholder="Rate (USD)" value={boqDraft.rate} onChange={e=>setBoqDraft({...boqDraft,rate:e.target.value})}/>
+        <button className="button button-gold" type="submit"><Plus size={14}/> Add item</button>
+      </form>
+      <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Code</th><th>Description</th><th>Unit</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr></thead><tbody>{boq.map(item=><tr key={item.id}><td>{item.code}</td><td>{item.description}</td><td>{item.unit}</td><td>{item.quantity.toLocaleString()}</td><td>{money(item.rate)}</td><td><strong>{money(item.quantity*item.rate)}</strong></td></tr>)}</tbody></table></div>
+      <p className="project-helper-note">Demonstration rates are in USD. Project currency, tax rules, approved budgets and accounting postings require the ERP finance configuration and backend.</p>
+    </section>}
+    {tab === "Site diary" && <section className="panel project-data-panel">
+      <div className="panel-heading"><div><h3>Daily site diary</h3><p>Capture daily conditions, work completed and workforce attendance</p></div></div>
+      <form className="inline-entry-form diary-entry" onSubmit={e=>{e.preventDefault();if(!diaryDraft.site.trim()||!diaryDraft.work.trim())return;setDiary(rows=>[{id:Math.max(0,...rows.map(x=>x.id))+1,date:diaryDraft.date,site:diaryDraft.site.trim(),weather:diaryDraft.weather,work:diaryDraft.work.trim(),workforce:Number(diaryDraft.workforce)||0},...rows]);setDiaryDraft({date:"2026-12-02",site:"",weather:"Clear",work:"",workforce:"0"});}}>
+        <input required aria-label="Site or project" placeholder="Site / project location" value={diaryDraft.site} onChange={e=>setDiaryDraft({...diaryDraft,site:e.target.value})}/>
+        <input required aria-label="Work completed" placeholder="Work completed today" value={diaryDraft.work} onChange={e=>setDiaryDraft({...diaryDraft,work:e.target.value})}/>
+        <input aria-label="Diary date" type="date" value={diaryDraft.date} onChange={e=>setDiaryDraft({...diaryDraft,date:e.target.value})}/>
+        <select aria-label="Weather" value={diaryDraft.weather} onChange={e=>setDiaryDraft({...diaryDraft,weather:e.target.value})}><option>Clear</option><option>Cloudy</option><option>Rain</option><option>Windy</option><option>Extreme heat</option></select>
+        <input aria-label="Workforce count" type="number" min="0" step="1" placeholder="Workers" value={diaryDraft.workforce} onChange={e=>setDiaryDraft({...diaryDraft,workforce:e.target.value})}/>
+        <button className="button button-gold" type="submit"><Plus size={14}/> Save entry</button>
+      </form>
+      <div className="site-diary-list">{diary.length===0?<p className="empty-state">No diary entries yet. Add the first daily site record above.</p>:diary.map(d=><article className="site-diary-entry" key={d.id}><div><strong>{d.site}</strong><span>{d.date} · {d.weather} · {d.workforce} workers</span></div><p>{d.work}</p></article>)}</div>
+    </section>}
+    {tab === "Documents" && <div className="panel project-coming"><div className="placeholder-icon"><FileText/></div><h3>Document control</h3><p>Document register, revision history, drawing transmittals and RFI/submittal workflows are planned. Secure file storage and access controls must be connected before uploads are enabled.</p></div>}
+    {tab === "Quality & safety" && <div className="panel project-coming"><div className="placeholder-icon"><AlertTriangle/></div><h3>Quality & safety</h3><p>Inspection requests, test results, non-conformance reports, safety observations, incidents and corrective actions will be implemented with controlled approvals.</p></div>}
+    {tab === "Contracts" && <div className="panel project-coming"><div className="placeholder-icon"><ClipboardCheck/></div><h3>Contracts & commercial</h3><p>Client contracts, subcontract agreements, variations, claims, valuations and payment certificates require approval rules and links to procurement and finance.</p></div>}
     <div className="project-note"><AlertTriangle size={14}/> Portfolio figures and sample projects are demonstration data stored in this browser session. They are not connected to a production database yet.</div>
   </div>;
 }
