@@ -3,7 +3,7 @@ import { AuthGate } from "./components/AuthGate";
 import {
   ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness,
   Building2, CalendarDays, ChevronDown, ChevronRight, CircleHelp,
-  Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, ClipboardCheck, FileText, MapPin, CircleDollarSign, CheckCircle2, AlertTriangle, CalendarRange, ListChecks,
+  Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, ClipboardCheck, CircleDollarSign, CheckCircle2, AlertTriangle, CalendarRange,
   LifeBuoy, Menu, Package, Plus, Search, Settings2, ShieldCheck, ShoppingCart,
   Sparkles, Users, Wallet, X
 } from "lucide-react";
