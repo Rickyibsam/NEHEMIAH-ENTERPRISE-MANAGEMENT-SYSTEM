@@ -9,7 +9,7 @@ Dedicated production Postgres project: **NEHEMIAH ENTERPRISE MANAGEMENT SYSTEM**
 - Profiles, tenant memberships, roles, permissions and tenant module switches.
 - 13 module catalogue entries and 78 permission codes.
 - Tenant bootstrap creates a tenant-administrator role and enables the module catalogue.
-- Four migrations applied; see Supabase migration history for the authoritative applied versions.
+- Five migrations applied; see Supabase migration history for the authoritative applied versions.
 - Edge Function `provision-tenant` is active with JWT verification enabled. It derives identity from the verified bearer token and provisions tenant, head-office company, membership and tenant-admin role. It does not accept a user ID from the browser.
 - Tenant access is protected by RLS membership and permission checks. Audit events are captured by database triggers; audit rows are read-only to browser users.
 
