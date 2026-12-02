@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import type { Session } from "@supabase/supabase-js";
 import { provisionTenant, supabase } from "../lib/supabase";
 
-type TenantOption = { tenant_id: string; tenant_name?: string };\nconst TenantContext = createContext<{ id: string; name: string }>({ id: "", name: "" });\nexport function useTenant() { return useContext(TenantContext); }
+type TenantOption = { tenant_id: string; tenant_name?: string };
+const TenantContext = createContext<{ id: string; name: string }>({ id: "", name: "" });
+export function useTenant() { return useContext(TenantContext); }
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session,setSession]=useState<Session|null>(null);
   const [tenants,setTenants]=useState<TenantOption[]>([]);
