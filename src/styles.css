@@ -80,3 +80,26 @@ input:focus,select:focus,textarea:focus{outline-color:var(--action-orange)}
 .button-gold:focus-visible,.text-button:focus-visible,.nav-item:focus-visible{outline:2px solid var(--action-orange);outline-offset:2px}
 .project-kicker,.eyebrow{color:var(--gold-dark)}
 .eyebrow-dot{background:var(--action-orange)}
+
+
+/* Slightly deeper grey canvas so the grey reads clearly as grey, not white */
+:root{
+  --app-bg:#dfe3e6;
+  --surface:#f1f3f4;
+  --surface-muted:#e7eaec;
+  --line:#d2d7da;
+}
+body{background:#dfe3e6}
+.topbar{background:#f1f3f4}
+.stat-card,.panel,.module-card,.project-kpi,.project-data-panel{
+  background:#f1f3f4;
+  border-color:#d2d7da;
+}
+.project-data-table th{background:#e3e7e9}
+.project-data-table td{background:#f3f5f5}
+.project-register-toolbar input,.project-register-toolbar select,
+.project-form-grid input,.project-form-grid select,
+.inline-entry-form input,.inline-entry-form select{
+  background:#f6f7f7;
+  border-color:#d2d7da;
+}
