@@ -53,3 +53,10 @@ A module is complete only after all of the following exist and pass:
 
 ## Standards approach
 Standards are applied by domain and jurisdiction rather than claimed as blanket certification. Construction workflows should map relevant controls from ISO 21502, ISO 19650, FIDIC contract forms (only where contractually selected), ISO 9001 and ISO 45001. Finance, payroll, tax, privacy and statutory reports require jurisdiction-specific configuration and review.
+
+
+## Company and branch authorization hardening (in progress)
+
+- Database inspection confirmed that the existing `private.has_tenant_permission(tenant_id, permission)` helper checks active tenant membership and role permissions, but does not compare the assigned `user_roles.company_id` or `user_roles.branch_id` to the target row.
+- Addeditive company- and branch-scoped authorization helpers are being introduced first. This is a foundation only: existing RLS policies are **not** considered scope-safe until each policy uses the appropriate helper and automated cross-company/cross-branch tests pass.
+- Do not mark the platform security phase complete based only on RLS being enabled.
