@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
 import { AuthGate, useTenant } from "./components/AuthGate";
 import { PlatformCore } from "./components/PlatformCore";
 import { FinanceFoundation } from "./components/FinanceFoundation";
@@ -15,36 +16,47 @@ import { ReportsAnalytics } from "./components/ReportsAnalytics";
 import { PayrollManagement } from "./components/PayrollManagement";
 import { ProcurementTransactions } from "./components/ProcurementTransactions";
 import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
-type ModuleItem = { name: string; group: string; detail: string; icon: typeof Gauge; status: "Core" | "Optional"; route: striconst modules: ModuleItem[] = [
-  { name: "Overview", group: "Core", detail: "Executive dashboard and organization KPIs", icon: LayoutDashboard, status: "Core", route: "Overview" },
-  { name: "Companies & Branches", group: "Administration", detail: "Multi-company and branch structure", icon: Building2, status: "Core", route: "Companies & branches" },
-  { name: "Access & Security", group: "Administration", detail: "Users, roles, permissions, approvals and audit", icon: ShieldCheck, status: "Core", route: "Access & security" },
-  { name: "Finance & Accounting", group: "Finance", detail: "General ledger, journals, payables, receivables and cash", icon: Wallet, status: "Optional", route: "Finance" },
-  { name: "Sales & CRM", group: "Commercial", detail: "Leads, customers, quotations and sales orders", icon: BriefcaseBusiness, status: "Optional", route: "Sales & CRM" },
-  { name: "Procurement", group: "Supply Chain", detail: "Suppliers, requisitions, purchase orders and receipts", icon: ShoppingCart, status: "Optional", route: "Procurement" },
-  { name: "Inventory", group: "Supply Chain", detail: "Items, warehouses, stock movements and balances", icon: Package, status: "Optional", route: "Inventory" },
-  { name: "People & HR", group: "People", detail: "People, employees, attendance and leave", icon: Users, status: "Optional", route: "People" },
-  { name: "Payroll", group: "People", detail: "Payroll runs, employee pay items and payslips", icon: Calculator, status: "Optional", route: "Payroll" },
-  { name: "Projects & Construction", group: "Operations", detail: "Projects, tasks, milestones and construction controls", icon: HardHat, status: "Optional", route: "Projects" },
-  { name: "Fixed Assets", group: "Operations", detail: "Asset register, maintenance and depreciation", icon: Building2, status: "Optional", route: "Assets & Maintenance" },
-  { name: "Quality & HSE", group: "Governance", detail: "Inspections, quality records, safety and corrective actions", icon: ShieldCheck, status: "Optional", route: "Quality & HSE" },
-  { name: "Document Control", group: "Governance", detail: "Controlled documents, registers and revisions", icon: FileBarChart, status: "Optional", route: "Documents" },
-  { name: "Reports & Analytics", group: "Insights", detail: "Operational and financial reporting", icon: FileBarChart, status: "Optional", route: "Reports" }
+type ModuleItem = { moduleKey: string; name: string; group: string; detail: string; icon: typeof Gauge; status: "Core" | "Optional"; route: string };
+const modules: ModuleItem[] = [
+  { name: "Finance & Accounting", group: "Finance", detail: "General ledger, cash flow, payables and receivables", icon: Wallet, status: "Foundation" },
+  { name: "Sales & CRM", group: "Commercial", detail: "Customer register, lead pipeline and opportunity tracking", icon: BriefcaseBusiness, status: "Foundation" },
+  { name: "Procurement", group: "Supply chain", detail: "Purchasing, suppliers and approvals", icon: ShoppingCart, status: "Coming soon" },
+  { name: "Inventory", group: "Supply chain", detail: "Stock, warehouses, transfers and valuation", icon: Package, status: "Coming soon" },
+  { name: "Human Resources", group: "People", detail: "Employee register, attendance and leave management", icon: Users, status: "Foundation" },
+  { name: "Projects", group: "Operations", detail: "Live project register, work breakdown tasks and milestones", icon: HardHat, status: "Foundation" },
+  { name: "Assets & Maintenance", group: "Operations", detail: "Fixed asset register and maintenance history", icon: Building2, status: "Foundation" },
+  { name: "Reports & Analytics", group: "Insights", detail: "Live operational metrics and tenant-scoped exports", icon: FileBarChart, status: "Foundation" }
 ];
 
 const nav = [
   { label: "Workspace", items: [{ name: "Overview", icon: LayoutDashboard }, { name: "My tasks", icon: CalendarDays }] },
-  { label: "Business", items: [{ name: "Companies & branches", icon: Building2 }, { name: "People", icon: Users }, { name: "Payroll", icon: Calculator }, { name: "Finance", icon: Wallet }, { name: "Sales & CRM", icon: BriefcaseBusiness }, { name: "Procurement", icon: ShoppingCart }, { name: "Inventory", icon: Package }, { name: "Projects", icon: HardHat }, { name: "Assets & Maintenance", icon: Building2 }] },
+  { label: "Business", items: [{ name: "Companies & branches", icon: Building2 }, { name: "People", icon: Users }, { name: "Payroll", icon: Calculator }, { name: "Finance", icon: Wallet }, { name: "Sales & CRM", icon: BriefcaseBusiness }, { name: "Procurement", icon: ShoppingCart }, { name: "Inventory", icon: Package }, { name: "Projects", icon: HardHat }, { name: "Assets & Maintenance", icon: Building2 }, { name: "Quality & HSE", icon: ShieldCheck }] },
   { label: "Administration", items: [{ name: "Module centre", icon: Blocks }, { name: "Reports", icon: FileBarChart }, { name: "Access & security", icon: ShieldCheck }, { name: "Settings", icon: Settings2 }, { name: "Approvals", icon: ShieldCheck }, { name: "Documents", icon: FileBarChart }, { name: "Notifications", icon: Bell }] }
 ];
 
 function DashboardApp() {
   const { name: tenantName } = useTenant();
   const [active, setActive] = useState("Overview");
+  const [modules, setModules] = useState<ModuleItem[]>(fallbackModules);
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [period, setPeriod] = useState("This month");
-  const filtered = useMemo(() => modules.filter(m => (m.name + m.detail + m.group).toLowerCase().includes(query.toLowerCase())), [query]);
+  useEffect(() => {
+    let mounted = true;
+    async function loadModuleCatalog() {
+      if (!supabase) return;
+      const { data, error } = await supabase.from("module_catalog").select("module_key,name,category,description,is_core").order("category").order("name");
+      if (error || !data || !mounted) return;
+      const catalog: ModuleItem[] = data.flatMap(row => {
+        const definition = moduleDefinitions[row.module_key];
+        return definition ? [{ moduleKey: row.module_key, name: row.name, group: row.category, detail: row.description, icon: definition.icon, route: definition.route, status: row.is_core ? "Core" : "Optional" }] : [];
+      });
+      if (mounted && catalog.length) setModules(catalog);
+    }
+    void loadModuleCatalog();
+    return () => { mounted = false; };
+  }, []);
+  const filtered = useMemo(() => modules.filter(m => (m.name + m.detail + m.group).toLowerCase().includes(query.toLowerCase())), [modules, query]);
   const isOverview = active === "Overview";
   const isModules = active === "Module centre";
   const select = (name: string) => { setActive(name); setMenuOpen(false); };
