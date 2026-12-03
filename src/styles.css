@@ -45,3 +45,38 @@
 .auth-message{background:#edf7ef;color:#28633a!important}.auth-error{background:#fff0ed;color:#a13d2c!important}
 .auth-select{width:100%;margin:12px 0}
 @media(max-width:480px){.auth-card{padding:25px 20px}.auth-two{grid-template-columns:1fr}}
+
+
+/* NEHEMIAH ERP enterprise palette: neutral grey, restrained gold, orange actions */
+:root{
+  --app-bg:#f1f2f3;
+  --surface:#ffffff;
+  --surface-muted:#f7f7f6;
+  --ink:#292d30;
+  --muted:#737b80;
+  --line:#e3e5e6;
+  --gold:#c6a15b;
+  --gold-dark:#947238;
+  --gold-soft:#f5efdf;
+  --action-orange:#e87532;
+  --action-orange-dark:#c95c20;
+  --action-orange-soft:#fff0e7;
+}
+body{background:var(--app-bg);color:var(--ink)}
+.topbar,.stat-card,.panel,.module-card{background:var(--surface)}
+.page-content{background:transparent}
+.button-gold{background:var(--action-orange);border-color:var(--action-orange);color:#fff}
+.button-gold:hover{background:var(--action-orange-dark);border-color:var(--action-orange-dark)}
+.nav-item.active{background:linear-gradient(90deg,#4b4034,#373633);color:#ffe2ad;box-shadow:inset 3px 0 var(--action-orange)}
+.workspace-icon{background:var(--gold);color:#292d30}
+.brand-mark{border-color:var(--gold);color:#f0d18c}
+.stat-icon,.module-icon,.project-line-icon{background:var(--gold-soft);color:var(--gold-dark)}
+.text-button,.help-card button{color:var(--action-orange-dark)}
+.notification i{background:var(--action-orange)}
+.project-tab.selected{color:var(--action-orange-dark);border-bottom-color:var(--action-orange)}
+.project-line-progress .progress-track i{background:var(--gold)}
+.platform-tabs .platform-tab.active{border-color:var(--action-orange);color:var(--action-orange-dark)}
+input:focus,select:focus,textarea:focus{outline-color:var(--action-orange)}
+.button-gold:focus-visible,.text-button:focus-visible,.nav-item:focus-visible{outline:2px solid var(--action-orange);outline-offset:2px}
+.project-kicker,.eyebrow{color:var(--gold-dark)}
+.eyebrow-dot{background:var(--action-orange)}
