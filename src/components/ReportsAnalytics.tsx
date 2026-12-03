@@ -50,6 +50,7 @@ export function ReportsAnalytics(){
    payables:(()=>{const map=new Map<string,number>();(sb.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.balance_due)));return [...map].map(([c,v])=>c+" "+v.toFixed(2)).join(" · ")||"0";})()
   };
   setData(snap);setCurrency(co.data?.[0]?.base_currency||"USD");
+  const assetValueByCurrency=(()=>{const map=new Map<string,number>();(fa.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.acquisition_cost)));return [...map].map(([code,value])=>code+" "+value.toFixed(2)).join(" · ")||"0.00";})();
   setRows([
    {module:"Organization",metric:"Companies",value:String(snap.companies),detail:`${snap.branches} branches`},
    {module:"Sales & CRM",metric:"Customers",value:String(snap.customers),detail:`${snap.leads} leads · ${snap.opportunities} opportunities`},
@@ -60,7 +61,7 @@ export function ReportsAnalytics(){
    {module:"Finance",metric:"Posted journals",value:String(snap.postedJournals),detail:`Debits ${snap.debits.toFixed(2)} · Credits ${snap.credits.toFixed(2)}`},
    {module:"Finance",metric:"Receivables",value:snap.receivables,detail:`${snap.invoices} sales invoices · balances grouped by currency`},
    {module:"Finance",metric:"Payables",value:snap.payables,detail:"Supplier bill balances grouped by currency"},
-   {module:"Fixed Assets",metric:"Registered assets",value:String(snap.assets),detail:`${snap.assets?fa.data?.reduce((s,x)=>s+Number(x.acquisition_cost),0).toFixed(2):"0.00"} acquisition value (mixed currencies not converted)`}
+   {module:"Fixed Assets",metric:"Registered assets",value:String(snap.assets),detail:`${assetValueByCurrency} acquisition value (grouped by currency)`}
   ]);
   setRefreshed(new Date().toLocaleString());setLoading(false);
  },[tenantId]);
