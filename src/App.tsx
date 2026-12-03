@@ -12,13 +12,13 @@ import {
 type ModuleItem = { name: string; group: string; detail: string; icon: typeof Gauge; status: "Foundation" | "Coming soon" };
 const modules: ModuleItem[] = [
   { name: "Finance & Accounting", group: "Finance", detail: "General ledger, cash flow, payables and receivables", icon: Wallet, status: "Foundation" },
-  { name: "Sales & CRM", group: "Commercial", detail: "Customers, opportunities, quotations and orders", icon: BriefcaseBusiness, status: "Live" },
-  { name: "Procurement", group: "Supply chain", detail: "Purchasing, suppliers and approvals", icon: ShoppingCart, status: "Live" },
-  { name: "Inventory", group: "Supply chain", detail: "Stock, warehouses, transfers and valuation", icon: Package, status: "Live" },
+  { name: "Sales & CRM", group: "Commercial", detail: "Customers, opportunities, quotations and orders", icon: BriefcaseBusiness, status: "Coming soon" },
+  { name: "Procurement", group: "Supply chain", detail: "Purchasing, suppliers and approvals", icon: ShoppingCart, status: "Coming soon" },
+  { name: "Inventory", group: "Supply chain", detail: "Stock, warehouses, transfers and valuation", icon: Package, status: "Coming soon" },
   { name: "Human Resources", group: "People", detail: "Employee records, organization and leave", icon: Users, status: "Coming soon" },
   { name: "Projects", group: "Operations", detail: "Project controls, construction, BOQ, site operations and delivery", icon: HardHat, status: "Coming soon" },
   { name: "Assets & Maintenance", group: "Operations", detail: "Asset register, depreciation and work orders", icon: Building2, status: "Coming soon" },
-  { name: "Reports & Analytics", group: "Insights", detail: "Management reporting and performance insights", icon: FileBarChart, status: "Live" }
+  { name: "Reports & Analytics", group: "Insights", detail: "Management reporting and performance insights", icon: FileBarChart, status: "Coming soon" }
 ];
 
 const nav = [
@@ -221,9 +221,6 @@ function ProjectLine({ project, money }: { project: ProjectRecord; money: (n:num
 
 function Stat({ title, value, change, positive, detail, icon: Icon }: { title: string; value: string; change: string; positive: boolean; detail: string; icon: typeof Gauge }) {
   return <section className="stat-card"><div className="stat-top"><span>{title}</span><div className="stat-icon"><Icon size={17}/></div></div><div className="stat-value">{value}</div><div className="stat-foot"><span className={positive ? "change positive" : "change negative"}>{positive ? <ArrowUpRight size={13}/> : <ArrowDownRight size={13}/>} {change}</span><span>{detail}</span></div></section>;
-}
-function ActivityRow({ icon: Icon, title, detail, time, tone }: { icon: typeof Gauge; title: string; detail: string; time: string; tone: string }) {
-  return <div className="activity-row"><div className={`activity-icon ${tone}`}><Icon size={16}/></div><div className="activity-copy"><strong>{title}</strong><span>{detail}</span></div><time>{time}</time></div>;
 }
 function ModuleCard({ item, onClick }: { item: ModuleItem; onClick: () => void }) {
   const Icon = item.icon;
