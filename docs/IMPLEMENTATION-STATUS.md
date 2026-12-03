@@ -27,6 +27,7 @@ Existing table groups:
 ## Verified recent database fixes
 - `20261203072537_fix_role_permission_audit_tenant_context`: audit events for role_permissions resolve tenant ownership through the parent role.
 - `20261203073747_fix_provision_tenant_default_company_branch`: tenant provisioning creates the initial company and Main Branch and assigns the Tenant Admin with required company and branch scope.
+- `20261203120000_add_company_branch_permission_helpers`: additive company- and branch-scoped permission helpers are merged and applied to the connected production database. Verification confirmed execute access for authenticated users and no execute access for anon.
 - The provisioning function was tested inside a transaction and rolled back; the smoke test did not leave a test tenant behind.
 
 ## Important implementation truth
@@ -54,9 +55,9 @@ A module is complete only after all of the following exist and pass:
 ## Standards approach
 Standards are applied by domain and jurisdiction rather than claimed as blanket certification. Construction workflows should map relevant controls from ISO 21502, ISO 19650, FIDIC contract forms (only where contractually selected), ISO 9001 and ISO 45001. Finance, payroll, tax, privacy and statutory reports require jurisdiction-specific configuration and review.
 
-
 ## Company and branch authorization hardening (in progress)
-
-- Database inspection confirmed that the existing `private.has_tenant_permission(tenant_id, permission)` helper checks active tenant membership and role permissions, but does not compare the assigned `user_roles.company_id` or `user_roles.branch_id` to the target row.
-- Addeditive company- and branch-scoped authorization helpers are being introduced first. This is a foundation only: existing RLS policies are **not** considered scope-safe until each policy uses the appropriate helper and automated cross-company/cross-branch tests pass.
-- Do not mark the platform security phase complete based only on RLS being enabled.
+- The original tenant permission helper did not compare assigned `user_roles.company_id` or `user_roles.branch_id` to target rows.
+- Company- and branch-scoped helper functions are now available in production.
+- The next finance RLS migration is prepared to scope chart of accounts, bank accounts, fiscal periods, journal headers and journal lines to the assigned company/branch. It remains pending PR validation and review before application.
+- The accompanying SQL test checks policy catalog coverage and removal of the legacy tenant-only policies. It does not replace runtime tests with separate tenant/company/branch identities.
+- Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
