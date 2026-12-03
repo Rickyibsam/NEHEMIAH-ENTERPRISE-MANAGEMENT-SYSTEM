@@ -78,7 +78,8 @@ begin
   if old.status='posted' then
     raise exception 'Posted journal entries are immutable; use a reversal journal';
   end if;
-  return case when tg_op='DELETE' then old else new end;
+  if tg_op='DELETE' then return old; end if;
+  return new;
 end;
 $function$;
 
