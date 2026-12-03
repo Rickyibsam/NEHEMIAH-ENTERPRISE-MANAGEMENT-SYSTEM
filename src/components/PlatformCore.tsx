@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Building2, GitBranch, Layers3, ShieldCheck, ToggleLeft, RefreshCw, Plus, Save } from "lucide-react";
+import { Building2, Layers3, ShieldCheck, ToggleLeft, RefreshCw, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
 import "./platform-core.css";
