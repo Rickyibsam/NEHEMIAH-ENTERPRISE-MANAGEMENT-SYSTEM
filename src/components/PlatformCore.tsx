@@ -48,7 +48,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
     setBranches(branchResult.data??[]);
     setDepartments(departmentResult.data??[]);
     setRoles(roleResult.data??[]);
-    const enabled=new Map((tenantModuleResult.data??[]).map(x=>[x.module_key,x.is_enabled]));
+    const enabled=new Map<string,boolean>((tenantModuleResult.data??[]).map((x:any)=>[x.module_key,x.is_enabled] as [string,boolean]));
     setModules((catalogResult.data??[]).map(x=>({...x,is_enabled:enabled.get(x.module_key)??x.is_core})));
     setLoading(false);
   },[tenantId]);
