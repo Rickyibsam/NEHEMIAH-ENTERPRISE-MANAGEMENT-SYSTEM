@@ -1,0 +1,80 @@
+import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
+import {Calculator,Plus,RefreshCw,ShieldCheck} from "lucide-react";
+import {supabase} from "../lib/supabase";
+import {useTenant} from "./AuthGate";
+
+type Company={id:string;name:string;base_currency:string};
+type Employee={id:string;employee_no:string;job_title:string|null;salary_amount:number|null;salary_currency:string|null;status:string;person:{first_name:string;last_name:string|null;company_id:string|null}};
+type Run={id:string;company_id:string|null;period_start:string;period_end:string;currency:string;status:string;total_gross:number;total_deductions:number;total_net:number;created_at:string};
+type Item={id:string;payroll_run_id:string;employee_id:string;gross:number;deductions:number;net:number;details:Record<string,unknown>};
+type DraftLine={employee_id:string;gross:string;deductions:string};
+
+export function PayrollManagement(){
+ const {id:tenantId}=useTenant();
+ const [companies,setCompanies]=useState<Company[]>([]);const [employees,setEmployees]=useState<Employee[]>([]);
+ const [runs,setRuns]=useState<Run[]>([]);const [items,setItems]=useState<Item[]>([]);
+ const [draft,setDraft]=useState({company_id:"",period_start:"",period_end:"",currency:"USD"});
+ const [lines,setLines]=useState<DraftLine[]>([{employee_id:"",gross:"0",deductions:"0"}]);
+ const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const load=useCallback(async()=>{
+  if(!supabase||!tenantId)return;setLoading(true);setError("");
+  const [co,em,ru,it]=await Promise.all([
+   supabase.from("companies").select("id,name,base_currency").eq("tenant_id",tenantId).order("name"),
+   supabase.from("employees").select("id,employee_no,job_title,salary_amount,salary_currency,status,people!inner(first_name,last_name,company_id)").eq("tenant_id",tenantId).eq("status","active").order("employee_no"),
+   supabase.from("payroll_runs").select("id,company_id,period_start,period_end,currency,status,total_gross,total_deductions,total_net,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
+   supabase.from("payroll_items").select("id,payroll_run_id,employee_id,gross,deductions,net,details").eq("tenant_id",tenantId)
+  ]);
+  const failed=[co,em,ru,it].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setEmployees((em.data??[]).map((e:any)=>({...e,person:e.people})));setRuns(ru.data??[]);setItems(it.data??[]);setLoading(false);
+ },[tenantId]);
+ useEffect(()=>{void load();},[load]);
+ const availableEmployees=employees.filter(e=>e.person.company_id===draft.company_id);
+ const selectedEmployees=lines.map(l=>l.employee_id).filter(Boolean);
+ const totals=lines.reduce((acc,l)=>({gross:acc.gross+(Number(l.gross)||0),deductions:acc.deductions+(Number(l.deductions)||0)}),{gross:0,deductions:0});
+ const money=(n:number,c:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c||"USD",maximumFractionDigits:2}).format(Number(n||0));
+ const employeeName=(id:string)=>{const e=employees.find(x=>x.id===id);return e?([e.person.first_name,e.person.last_name].filter(Boolean).join(" ")+ " · "+e.employee_no):"Employee";};
+ function changeLine(i:number,patch:Partial<DraftLine>){setLines(current=>current.map((l,index)=>index===i?{...l,...patch}:l));}
+ function chooseEmployee(i:number,id:string){const e=employees.find(x=>x.id===id);changeLine(i,{employee_id:id,gross:String(e?.salary_amount??0)});}
+ async function createAndApprove(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!supabase||!tenantId)return;
+  if(!draft.company_id||!draft.period_start||!draft.period_end||draft.period_end<draft.period_start){setError("Select a company and a valid payroll date range.");return;}
+  const prepared=lines.map(l=>({employee_id:l.employee_id,gross:Number(l.gross),deductions:Number(l.deductions)}));
+  if(prepared.length===0||prepared.some(l=>!l.employee_id||!Number.isFinite(l.gross)||!Number.isFinite(l.deductions)||l.gross<0||l.deductions<0||l.deductions>l.gross)){setError("Each employee line needs valid gross pay and deductions not exceeding gross pay.");return;}
+  if(new Set(prepared.map(l=>l.employee_id)).size!==prepared.length){setError("An employee can appear only once in a payroll run.");return;}
+  if(prepared.some(l=>!availableEmployees.some(e=>e.id===l.employee_id))){setError("Every selected employee must belong to the chosen company.");return;}
+  setBusy(true);setError("");setNotice("");
+  const {data:run,error:runError}=await supabase.from("payroll_runs").insert({tenant_id:tenantId,company_id:draft.company_id,period_start:draft.period_start,period_end:draft.period_end,currency:draft.currency.toUpperCase(),status:"draft",total_gross:0,total_deductions:0,total_net:0}).select("id").single();
+  if(runError){setError(runError.message);setBusy(false);return;}
+  const {error:itemsError}=await supabase.from("payroll_items").insert(prepared.map(l=>({tenant_id:tenantId,payroll_run_id:run.id,employee_id:l.employee_id,gross:l.gross,deductions:l.deductions,net:Math.round((l.gross-l.deductions)*100)/100,details:{calculation_basis:"manual_payroll_entry",jurisdictional_tax_calculation:"not_configured"}})));
+  if(itemsError){setError("Payroll run header saved but employee lines failed: "+itemsError.message);setBusy(false);await load();return;}
+  const {error:approveError}=await supabase.rpc("finalize_payroll_run",{p_run_id:run.id});
+  if(approveError)setError("Payroll draft and employee lines saved, but approval was blocked: "+approveError.message);
+  else{setNotice("Payroll run approved. Gross, deductions and net totals reconciled; approved records are now locked.");setDraft({...draft,period_start:"",period_end:""});setLines([{employee_id:"",gross:"0",deductions:"0"}]);}
+  await load();setBusy(false);
+ }
+ async function finalizeDraft(run:Run){
+  if(!supabase)return;setBusy(true);setError("");setNotice("");
+  const {error:approveError}=await supabase.rpc("finalize_payroll_run",{p_run_id:run.id});
+  if(approveError)setError(approveError.message);else setNotice("Payroll run approved and locked.");
+  await load();setBusy(false);
+ }
+ return <section className="platform-workspace">
+  <div className="platform-hero"><div><div className="project-kicker"><Calculator size={14}/> PEOPLE · PAYROLL CONTROL</div><h2>Payroll Runs</h2><p>Create payroll runs with manually entered gross pay and deductions, then approve only after database reconciliation.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+  {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
+  <section className="panel platform-panel"><div className="panel-heading"><div><h3>Create payroll run</h3><p>Tax and statutory deduction formulas are not assumed; enter reviewed payroll amounts explicitly.</p></div><span className="record-state active"><ShieldCheck size={12}/> Approval controlled</span></div>
+   <form className="platform-form" onSubmit={createAndApprove}><div className="platform-form-grid">
+    <label>Company<select required value={draft.company_id} onChange={e=>{const co=companies.find(x=>x.id===e.target.value);setDraft({...draft,company_id:e.target.value,currency:co?.base_currency||draft.currency});setLines([{employee_id:"",gross:"0",deductions:"0"}]);}}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Period start<input required type="date" value={draft.period_start} onChange={e=>setDraft({...draft,period_start:e.target.value})}/></label>
+    <label>Period end<input required type="date" min={draft.period_start||undefined} value={draft.period_end} onChange={e=>setDraft({...draft,period_end:e.target.value})}/></label>
+    <label>Currency<input required minLength={3} maxLength={3} value={draft.currency} onChange={e=>setDraft({...draft,currency:e.target.value.toUpperCase()})}/></label>
+   </div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Employee</th><th>Gross pay</th><th>Deductions</th><th>Net pay</th></tr></thead><tbody>{lines.map((l,i)=><tr key={i}><td><select required value={l.employee_id} onChange={e=>chooseEmployee(i,e.target.value)}><option value="">Select employee</option>{availableEmployees.filter(emp=>!selectedEmployees.includes(emp.id)||emp.id===l.employee_id).map(emp=><option key={emp.id} value={emp.id}>{employeeName(emp.id)}</option>)}</select></td><td><input type="number" min="0" step="0.01" value={l.gross} onChange={e=>changeLine(i,{gross:e.target.value})}/></td><td><input type="number" min="0" step="0.01" value={l.deductions} onChange={e=>changeLine(i,{deductions:e.target.value})}/></td><td>{money(Math.max(0,(Number(l.gross)||0)-(Number(l.deductions)||0)),draft.currency)}</td></tr>)}</tbody><tfoot><tr><th>Totals</th><th>{money(totals.gross,draft.currency)}</th><th>{money(totals.deductions,draft.currency)}</th><th>{money(totals.gross-totals.deductions,draft.currency)}</th></tr></tfoot></table></div>
+   <div className="welcome-actions"><button type="button" className="button button-light" onClick={()=>setLines(current=>[...current,{employee_id:"",gross:"0",deductions:"0"}])} disabled={busy||!draft.company_id}><Plus size={14}/> Add employee</button><button className="button button-gold" disabled={busy||!draft.company_id}>Validate & approve payroll</button></div>
+  </form>
+  </section>
+  <section className="panel platform-panel"><div className="panel-heading"><div><h3>Payroll register</h3><p>Approved runs are immutable and totals are calculated by PostgreSQL.</p></div></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Period</th><th>Company</th><th>Employees</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Status</th><th>Action</th></tr></thead><tbody>{runs.map(r=>{const count=items.filter(i=>i.payroll_run_id===r.id).length;return <tr key={r.id}><td>{r.period_start} → {r.period_end}</td><td>{companies.find(c=>c.id===r.company_id)?.name||"Company"}</td><td>{count}</td><td>{money(Number(r.total_gross),r.currency)}</td><td>{money(Number(r.total_deductions),r.currency)}</td><td>{money(Number(r.total_net),r.currency)}</td><td>{r.status}</td><td>{r.status==="draft"?<button className="text-button" disabled={busy} onClick={()=>void finalizeDraft(r)}>Approve</button>:"Locked"}</td></tr>;})}{!runs.length&&<tr><td colSpan={8}>No payroll runs recorded.</td></tr>}</tbody></table></div>
+  </section>
+  <p className="platform-footnote">This workflow stores reviewed payroll gross and deductions, calculates net pay, reconciles run totals and locks approved records. Tax, pension, social insurance, overtime, benefits, payslip generation and bank payment files require country-specific policy configuration before being enabled.</p>
+ </section>;
+}
