@@ -81,6 +81,19 @@ create table if not exists public.risk_assessments (
   unique (tenant_id, company_id, assessment_no)
 );
 
+create unique index if not exists companies_tenant_id_id_uq on public.companies(tenant_id,id);
+create unique index if not exists branches_tenant_company_id_id_uq on public.branches(tenant_id,company_id,id);
+
+alter table public.quality_inspections add constraint quality_inspections_company_tenant_fk foreign key (tenant_id,company_id) references public.companies(tenant_id,id);
+alter table public.hse_incidents add constraint hse_incidents_company_tenant_fk foreign key (tenant_id,company_id) references public.companies(tenant_id,id);
+alter table public.corrective_actions add constraint corrective_actions_company_tenant_fk foreign key (tenant_id,company_id) references public.companies(tenant_id,id);
+alter table public.risk_assessments add constraint risk_assessments_company_tenant_fk foreign key (tenant_id,company_id) references public.companies(tenant_id,id);
+
+alter table public.quality_inspections add constraint quality_inspections_branch_scope_fk foreign key (tenant_id,company_id,branch_id) references public.branches(tenant_id,company_id,id);
+alter table public.hse_incidents add constraint hse_incidents_branch_scope_fk foreign key (tenant_id,company_id,branch_id) references public.branches(tenant_id,company_id,id);
+alter table public.corrective_actions add constraint corrective_actions_branch_scope_fk foreign key (tenant_id,company_id,branch_id) references public.branches(tenant_id,company_id,id);
+alter table public.risk_assessments add constraint risk_assessments_branch_scope_fk foreign key (tenant_id,company_id,branch_id) references public.branches(tenant_id,company_id,id);
+
 create index if not exists quality_inspections_scope_idx on public.quality_inspections(tenant_id,company_id,branch_id,inspection_date desc);
 create index if not exists hse_incidents_scope_idx on public.hse_incidents(tenant_id,company_id,branch_id,incident_date desc);
 create index if not exists corrective_actions_scope_idx on public.corrective_actions(tenant_id,company_id,branch_id,status,due_date);
