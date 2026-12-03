@@ -9,9 +9,9 @@ type Action={id:string;approval_request_id:string;step_no:number;action:string;a
 type Document={id:string;company_id:string|null;document_no:string;title:string;document_type:string|null;revision:string;storage_path:string|null;classification:string;status:string;created_at:string};
 type Notification={id:string;title:string;body:string|null;notification_type:string;read_at:string|null;action_url:string|null;created_at:string};
 
-export function GovernanceHub(){
+export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|"Documents"|"Notifications"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Approvals"|"Documents"|"Notifications">("Approvals");
+ const [tab,setTab]=useState<"Approvals"|"Documents"|"Notifications">(initialTab);
  const [companies,setCompanies]=useState<Company[]>([]);const [approvals,setApprovals]=useState<Approval[]>([]);const [actions,setActions]=useState<Action[]>([]);const [documents,setDocuments]=useState<Document[]>([]);const [notifications,setNotifications]=useState<Notification[]>([]);
  const [request,setRequest]=useState({company_id:"",module_key:"finance",record_table:"journal_entries",record_id:"",reason:""});
  const [doc,setDoc]=useState({company_id:"",document_no:"",title:"",document_type:"policy",revision:"A",storage_path:"",classification:"internal"});
