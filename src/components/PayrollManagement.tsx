@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {Calculator,Plus,RefreshCw,ShieldCheck} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
