@@ -17,15 +17,29 @@ import { PayrollManagement } from "./components/PayrollManagement";
 import { ProcurementTransactions } from "./components/ProcurementTransactions";
 import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
 type ModuleItem = { moduleKey: string; name: string; group: string; detail: string; icon: typeof Gauge; status: "Core" | "Optional"; route: string };
-const modules: ModuleItem[] = [
-  { name: "Finance & Accounting", group: "Finance", detail: "General ledger, cash flow, payables and receivables", icon: Wallet, status: "Foundation" },
-  { name: "Sales & CRM", group: "Commercial", detail: "Customer register, lead pipeline and opportunity tracking", icon: BriefcaseBusiness, status: "Foundation" },
-  { name: "Procurement", group: "Supply chain", detail: "Purchasing, suppliers and approvals", icon: ShoppingCart, status: "Coming soon" },
-  { name: "Inventory", group: "Supply chain", detail: "Stock, warehouses, transfers and valuation", icon: Package, status: "Coming soon" },
-  { name: "Human Resources", group: "People", detail: "Employee register, attendance and leave management", icon: Users, status: "Foundation" },
-  { name: "Projects", group: "Operations", detail: "Live project register, work breakdown tasks and milestones", icon: HardHat, status: "Foundation" },
-  { name: "Assets & Maintenance", group: "Operations", detail: "Fixed asset register and maintenance history", icon: Building2, status: "Foundation" },
-  { name: "Reports & Analytics", group: "Insights", detail: "Live operational metrics and tenant-scoped exports", icon: FileBarChart, status: "Foundation" }
+const moduleDefinitions: Record<string, { icon: typeof Gauge; route: string }> = {
+  overview:{icon:LayoutDashboard,route:"Overview"}, organization:{icon:Building2,route:"Companies & branches"},
+  security:{icon:ShieldCheck,route:"Access & security"}, finance:{icon:Wallet,route:"Finance"},
+  sales:{icon:BriefcaseBusiness,route:"Sales & CRM"}, procurement:{icon:ShoppingCart,route:"Procurement"},
+  inventory:{icon:Package,route:"Inventory"}, people:{icon:Users,route:"People"},
+  projects:{icon:HardHat,route:"Projects"}, assets:{icon:Building2,route:"Assets & Maintenance"},
+  quality:{icon:ShieldCheck,route:"Quality & HSE"}, documents:{icon:FileBarChart,route:"Documents"},
+  reports:{icon:FileBarChart,route:"Reports"}
+};
+const fallbackModules: ModuleItem[] = [
+  {moduleKey:"overview",name:"Overview",group:"Core",detail:"Executive dashboard and organization KPIs",icon:LayoutDashboard,status:"Core",route:"Overview"},
+  {moduleKey:"organization",name:"Companies & Branches",group:"Administration",detail:"Multi-company and branch structure",icon:Building2,status:"Core",route:"Companies & branches"},
+  {moduleKey:"security",name:"Access & Security",group:"Administration",detail:"Users, roles, permissions, approvals and audit",icon:ShieldCheck,status:"Core",route:"Access & security"},
+  {moduleKey:"finance",name:"Finance & Accounting",group:"Finance",detail:"General ledger, journals, payables, receivables and cash",icon:Wallet,status:"Optional",route:"Finance"},
+  {moduleKey:"sales",name:"Sales & CRM",group:"Commercial",detail:"Leads, customers, quotations and sales orders",icon:BriefcaseBusiness,status:"Optional",route:"Sales & CRM"},
+  {moduleKey:"procurement",name:"Procurement",group:"Supply Chain",detail:"Suppliers, requisitions, purchase orders and receipts",icon:ShoppingCart,status:"Optional",route:"Procurement"},
+  {moduleKey:"inventory",name:"Inventory",group:"Supply Chain",detail:"Items, warehouses, stock movements and balances",icon:Package,status:"Optional",route:"Inventory"},
+  {moduleKey:"people",name:"People & HR",group:"People",detail:"People, employees, attendance, leave and payroll",icon:Users,status:"Optional",route:"People"},
+  {moduleKey:"projects",name:"Projects & Construction",group:"Operations",detail:"Projects, tasks, milestones and construction controls",icon:HardHat,status:"Optional",route:"Projects"},
+  {moduleKey:"assets",name:"Fixed Assets",group:"Operations",detail:"Asset register, maintenance and depreciation",icon:Building2,status:"Optional",route:"Assets & Maintenance"},
+  {moduleKey:"quality",name:"Quality & HSE",group:"Governance",detail:"Inspections, quality records, safety and corrective actions",icon:ShieldCheck,status:"Optional",route:"Quality & HSE"},
+  {moduleKey:"documents",name:"Document Control",group:"Governance",detail:"Controlled documents, registers and revisions",icon:FileBarChart,status:"Optional",route:"Documents"},
+  {moduleKey:"reports",name:"Reports & Analytics",group:"Insights",detail:"Operational and financial reporting",icon:FileBarChart,status:"Optional",route:"Reports"}
 ];
 
 const nav = [
