@@ -60,6 +60,9 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - The original tenant permission helper did not compare assigned `user_roles.company_id` or `user_roles.branch_id` to target rows.
 - Finance core RLS is now company/branch-aware in production.
 - Procurement and sales records are now company-scoped in production, and warehouse/stock balance/stock movement access inherits warehouse company/branch assignment. The migration and catalog regression check were applied and passed.
-- The next migration scopes people, employees, attendance, leave, payroll, project child records, fixed assets/maintenance, documents, approvals, branches, departments and user-role assignments. Its SQL was tested inside a transaction and rolled back; it is pending PR validation.
+- People, employee, attendance, leave, payroll, project child records, fixed assets/maintenance, documents, approvals, branches, departments and user-role assignments are now company/branch-scoped in production. The migration and catalog regression checks passed.
+- Projects now has a live database-backed register, company/branch/customer assignment, task WBS and milestone tracking. Browser-only demo project records were removed; BOQ, contracts, RFIs, site diaries, quality/HSE and cost control remain pending.
+- People navigation now uses database-backed employee/person records, attendance and leave request/approval workflows. Payroll calculation and payslips remain pending jurisdiction-specific rules.
+- Sales & CRM is being connected to live customer, lead and opportunity workflows; opportunity company scoping is being added in this batch.
 - Item master data remains tenant-shared because the current schema has no company scope. Opportunities also need a reviewed scope design because they currently inherit only tenant_id and optional customer/lead links.
 - Catalog SQL checks do not replace runtime tests with separate tenant/company/branch identities. Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
