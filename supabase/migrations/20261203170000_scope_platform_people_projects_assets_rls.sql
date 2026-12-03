@@ -96,6 +96,10 @@ grant execute on function private.has_approval_request_permission(uuid,uuid,text
 grant execute on function private.has_payroll_run_permission(uuid,uuid,text) to authenticated;
 grant execute on function private.has_payroll_item_permission(uuid,uuid,uuid,text) to authenticated;
 
+drop policy if exists branches_read on public.branches;
+drop policy if exists branches_insert on public.branches;
+drop policy if exists branches_update on public.branches;
+drop policy if exists branches_delete on public.branches;
 drop policy if exists branches_tenant_read on public.branches;
 drop policy if exists branches_tenant_insert on public.branches;
 drop policy if exists branches_tenant_update on public.branches;
