@@ -59,6 +59,7 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 ## Company and branch authorization hardening (in progress)
 - The original tenant permission helper did not compare assigned `user_roles.company_id` or `user_roles.branch_id` to target rows.
 - Finance core RLS is now company/branch-aware in production.
-- The next migration scopes procurement and sales records by company and makes warehouse, stock balance and stock movement access inherit the warehouse's company/branch assignment. Its SQL was tested inside a transaction and rolled back; it is pending PR validation.
+- Procurement and sales records are now company-scoped in production, and warehouse/stock balance/stock movement access inherits warehouse company/branch assignment. The migration and catalog regression check were applied and passed.
+- The next migration scopes people, employees, attendance, leave, payroll, project child records, fixed assets/maintenance, documents, approvals, branches, departments and user-role assignments. Its SQL was tested inside a transaction and rolled back; it is pending PR validation.
 - Item master data remains tenant-shared because the current schema has no company scope. Opportunities also need a reviewed scope design because they currently inherit only tenant_id and optional customer/lead links.
 - Catalog SQL checks do not replace runtime tests with separate tenant/company/branch identities. Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
