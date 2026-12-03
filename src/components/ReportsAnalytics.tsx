@@ -25,7 +25,7 @@ export function ReportsAnalytics(){
    supabase.from("employees").select("id,status").eq("tenant_id",tenantId),
    supabase.from("attendance").select("id").eq("tenant_id",tenantId),
    supabase.from("leave_requests").select("id,status").eq("tenant_id",tenantId),
-   supabase.from("fixed_assets").select("id,acquisition_cost").eq("tenant_id",tenantId),
+   supabase.from("fixed_assets").select("id,acquisition_cost,currency").eq("tenant_id",tenantId),
    supabase.from("purchase_orders").select("id,status").eq("tenant_id",tenantId),
    supabase.from("goods_receipts").select("id,status").eq("tenant_id",tenantId),
    supabase.from("stock_balances").select("item_id,quantity_on_hand").eq("tenant_id",tenantId),
