@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Building2, GitBranch, Layers3, ShieldCheck, ToggleLeft, RefreshCw, Plus, Save } from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { useTenant } from "./AuthGate";
+import "./platform-core.css";
+
+type Company = { id:string; code:string; name:string; legal_name:string|null; tax_number:string|null; country_code:string|null; base_currency:string; is_active:boolean };
+type Branch = { id:string; company_id:string; code:string; name:string; timezone:string|null; is_active:boolean };
+type Department = { id:string; company_id:string|null; code:string; name:string; parent_id:string|null };
+type Role = { id:string; code:string; name:string; description:string|null; is_system:boolean };
+type Module = { module_key:string; name:string; category:string; description:string|null; is_core:boolean; is_enabled:boolean };
+
+const currencyOptions=["USD","EUR","GBP","PKR","AED","SAR","CAD","AUD"];
+const emptyCompany={code:"",name:"",legal_name:"",tax_number:"",country_code:"",base_currency:"USD"};
+const emptyBranch={company_id:"",code:"",name:"",timezone:"UTC"};
+const emptyDepartment={company_id:"",code:"",name:""};
+
+export function PlatformCore({ initialTab="Companies & branches" }: { initialTab?:string }) {
+  const {id:tenantId}=useTenant();
+  const [tab,setTab]=useState(initialTab);
+  const [companies,setCompanies]=useState<Company[]>([]);
+  const [branches,setBranches]=useState<Branch[]>([]);
+  const [departments,setDepartments]=useState<Department[]>([]);
+  const [roles,setRoles]=useState<Role[]>([]);
+  const [modules,setModules]=useState<Module[]>([]);
+  const [companyDraft,setCompanyDraft]=useState(emptyCompany);
+  const [branchDraft,setBranchDraft]=useState(emptyBranch);
+  const [departmentDraft,setDepartmentDraft]=useState(emptyDepartment);
+  const [busy,setBusy]=useState(false);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+
+  const load=useCallback(async()=>{
+    if(!supabase||!tenantId)return;
+    setLoading(true);setError("");
+    const [companyResult,branchResult,departmentResult,roleResult,catalogResult,tenantModuleResult]=await Promise.all([
+      supabase.from("companies").select("id,code,name,legal_name,tax_number,country_code,base_currency,is_active").eq("tenant_id",tenantId).order("name"),
+      supabase.from("branches").select("id,company_id,code,name,timezone,is_active").eq("tenant_id",tenantId).order("name"),
+      supabase.from("departments").select("id,company_id,code,name,parent_id").eq("tenant_id",tenantId).order("name"),
+      supabase.from("roles").select("id,code,name,description,is_system").eq("tenant_id",tenantId).order("name"),
+      supabase.from("module_catalog").select("module_key,name,category,description,is_core").order("category"),
+      supabase.from("tenant_modules").select("module_key,is_enabled").eq("tenant_id",tenantId)
+    ]);
+    const failed=[companyResult,branchResult,departmentResult,roleResult,catalogResult,tenantModuleResult].find(x=>x.error);
+    if(failed?.error)setError(failed.error.message);
+    setCompanies(companyResult.data??[]);
+    setBranches(branchResult.data??[]);
+    setDepartments(departmentResult.data??[]);
+    setRoles(roleResult.data??[]);
+    const enabled=new Map<string,boolean>((tenantModuleResult.data??[]).map((x:any)=>[x.module_key,x.is_enabled] as [string,boolean]));
+    setModules((catalogResult.data??[]).map(x=>({...x,is_enabled:enabled.get(x.module_key)??x.is_core})));
+    setLoading(false);
+  },[tenantId]);
+
+  useEffect(()=>{void load();},[load]);
+
+  async function addCompany(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!supabase)return;setBusy(true);setError("");setNotice("");
+    const {error:insertError}=await supabase.from("companies").insert({
+      tenant_id:tenantId,code:companyDraft.code.trim().toUpperCase(),name:companyDraft.name.trim(),
+      legal_name:companyDraft.legal_name.trim()||null,tax_number:companyDraft.tax_number.trim()||null,
+      country_code:companyDraft.country_code.trim().toUpperCase()||null,base_currency:companyDraft.base_currency
+    });
+    if(insertError)setError(insertError.message);else{setCompanyDraft(emptyCompany);setNotice("Company created successfully.");await load();}
+    setBusy(false);
+  }
+
+  async function addBranch(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!supabase)return;setBusy(true);setError("");setNotice("");
+    const {error:insertError}=await supabase.from("branches").insert({
+      tenant_id:tenantId,company_id:branchDraft.company_id,code:branchDraft.code.trim().toUpperCase(),
+      name:branchDraft.name.trim(),timezone:branchDraft.timezone.trim()||"UTC"
+    });
+    if(insertError)setError(insertError.message);else{setBranchDraft({...emptyBranch,company_id:branchDraft.company_id});setNotice("Branch created successfully.");await load();}
+    setBusy(false);
+  }
+
+  async function addDepartment(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!supabase)return;setBusy(true);setError("");setNotice("");
+    const {error:insertError}=await supabase.from("departments").insert({
+      tenant_id:tenantId,company_id:departmentDraft.company_id||null,
+      code:departmentDraft.code.trim().toUpperCase(),name:departmentDraft.name.trim()
+    });
+    if(insertError)setError(insertError.message);else{setDepartmentDraft(emptyDepartment);setNotice("Department created successfully.");await load();}
+    setBusy(false);
+  }
+
+  async function toggleModule(module:Module){
+    if(!supabase||module.is_core)return;setBusy(true);setError("");setNotice("");
+    const existing=await supabase.from("tenant_modules").select("module_key").eq("tenant_id",tenantId).eq("module_key",module.module_key).maybeSingle();
+    if(existing.error){setError(existing.error.message);setBusy(false);return;}
+    const result=existing.data
+      ? await supabase.from("tenant_modules").update({is_enabled:!module.is_enabled,updated_at:new Date().toISOString()}).eq("tenant_id",tenantId).eq("module_key",module.module_key)
+      : await supabase.from("tenant_modules").insert({tenant_id:tenantId,module_key:module.module_key,is_enabled:!module.is_enabled});
+    if(result.error)setError(result.error.message);else{setNotice("Module availability updated.");await load();}
+    setBusy(false);
+  }
+
+  const companyName=(id:string|null)=>companies.find(c=>c.id===id)?.name??"All companies";
+  const tabs=[{name:"Companies & branches",icon:Building2},{name:"Departments",icon:Layers3},{name:"Roles & permissions",icon:ShieldCheck},{name:"Module activation",icon:ToggleLeft}];
+
+  return <section className="platform-core">
+    <div className="platform-hero"><div><div className="project-kicker"><ShieldCheck size={14}/> PLATFORM CORE · ORGANIZATION CONTROL</div><h2>Organization administration</h2><p>Manage legal entities, operating branches, departments, role catalogue and enabled enterprise modules. Database access is enforced by tenant-level row security and permission policies.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="platform-tabs">{tabs.map(t=><button key={t.name} className={tab===t.name?"platform-tab active":"platform-tab"} onClick={()=>{setTab(t.name);setError("");setNotice("");}}><t.icon size={15}/>{t.name}</button>)}</div>
+    {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
+    {loading?<div className="panel platform-empty">Loading organization records…</div>:<>
+      {tab==="Companies & branches"&&<div className="platform-columns">
+        <section className="panel platform-panel"><div className="panel-heading"><div><h3>Legal companies</h3><p>{companies.length} registered company records</p></div></div>
+          <form className="platform-form" onSubmit={addCompany}>
+            <strong>Add company</strong><div className="platform-form-grid">
+              <label>Company code<input required maxLength={20} value={companyDraft.code} onChange={e=>setCompanyDraft({...companyDraft,code:e.target.value})} placeholder="HQ-02"/></label>
+              <label>Company name<input required minLength={2} value={companyDraft.name} onChange={e=>setCompanyDraft({...companyDraft,name:e.target.value})} placeholder="Legal entity name"/></label>
+              <label>Legal name<input value={companyDraft.legal_name} onChange={e=>setCompanyDraft({...companyDraft,legal_name:e.target.value})} placeholder="Registered legal name"/></label>
+              <label>Tax / registration number<input value={companyDraft.tax_number} onChange={e=>setCompanyDraft({...companyDraft,tax_number:e.target.value})} placeholder="Optional"/></label>
+              <label>Country code<input maxLength={2} value={companyDraft.country_code} onChange={e=>setCompanyDraft({...companyDraft,country_code:e.target.value.toUpperCase()})} placeholder="PK"/></label>
+              <label>Base currency<select value={companyDraft.base_currency} onChange={e=>setCompanyDraft({...companyDraft,base_currency:e.target.value})}>{currencyOptions.map(c=><option key={c}>{c}</option>)}</select></label>
+            </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Create company</button>
+          </form>
+          <div className="platform-record-list">{companies.map(c=><article className="platform-record" key={c.id}><div><strong>{c.name}</strong><span>{c.code} · {c.country_code??"Country not set"} · {c.base_currency}</span>{c.legal_name&&<small>{c.legal_name}</small>}</div><span className={c.is_active?"record-state active":"record-state"}>{c.is_active?"Active":"Inactive"}</span></article>)}{!companies.length&&<p className="empty-state">No company records found for this workspace.</p>}</div>
+        </section>
+        <section className="panel platform-panel"><div className="panel-heading"><div><h3>Operating branches</h3><p>{branches.length} branch records</p></div></div>
+          <form className="platform-form" onSubmit={addBranch}><strong>Add branch</strong><div className="platform-form-grid">
+            <label>Parent company<select required value={branchDraft.company_id} onChange={e=>setBranchDraft({...branchDraft,company_id:e.target.value})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label>Branch code<input required maxLength={20} value={branchDraft.code} onChange={e=>setBranchDraft({...branchDraft,code:e.target.value})} placeholder="BR-02"/></label>
+            <label>Branch name<input required value={branchDraft.name} onChange={e=>setBranchDraft({...branchDraft,name:e.target.value})} placeholder="Regional office"/></label>
+            <label>Time zone<input value={branchDraft.timezone} onChange={e=>setBranchDraft({...branchDraft,timezone:e.target.value})} placeholder="Asia/Karachi"/></label>
+          </div><button className="button button-gold" disabled={busy||!companies.length}><Plus size={14}/> Create branch</button></form>
+          <div className="platform-record-list">{branches.map(b=><article className="platform-record" key={b.id}><div><strong>{b.name}</strong><span>{b.code} · {companyName(b.company_id)}</span><small>{b.timezone??"Timezone not set"}</small></div><span className={b.is_active?"record-state active":"record-state"}>{b.is_active?"Active":"Inactive"}</span></article>)}{!branches.length&&<p className="empty-state">No branch records found for this workspace.</p>}</div>
+        </section>
+      </div>}
+      {tab==="Departments"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Departments</h3><p>Organize teams and reporting structures by company.</p></div></div>
+        <form className="platform-form" onSubmit={addDepartment}><strong>Create department</strong><div className="platform-form-grid">
+          <label>Company scope<select value={departmentDraft.company_id} onChange={e=>setDepartmentDraft({...departmentDraft,company_id:e.target.value})}><option value="">All companies</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label>Department code<input required value={departmentDraft.code} onChange={e=>setDepartmentDraft({...departmentDraft,code:e.target.value})} placeholder="FIN"/></label>
+          <label>Department name<input required value={departmentDraft.name} onChange={e=>setDepartmentDraft({...departmentDraft,name:e.target.value})} placeholder="Finance"/></label>
+        </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Create department</button></form>
+        <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Department</th><th>Code</th><th>Company scope</th></tr></thead><tbody>{departments.map(d=><tr key={d.id}><td><strong>{d.name}</strong></td><td>{d.code}</td><td>{companyName(d.company_id)}</td></tr>)}</tbody></table></div>
+        {!departments.length&&<p className="empty-state">No departments created yet.</p>}
+      </section>}
+      {tab==="Roles & permissions"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Role catalogue</h3><p>System and tenant roles currently assigned to this workspace.</p></div></div>
+        <div className="platform-record-list">{roles.map(r=><article className="platform-record" key={r.id}><div><strong>{r.name}</strong><span>{r.code} · {r.is_system?"System role":"Custom role"}</span>{r.description&&<small>{r.description}</small>}</div><span className="record-state active">Configured</span></article>)}{!roles.length&&<p className="empty-state">No roles returned. Verify role access and tenant membership.</p>}</div>
+        <p className="platform-footnote">Role creation, permission editing and user assignment will be enabled after the security administration workflow and invite lifecycle are implemented. This screen currently reads live role records and does not simulate permission changes.</p>
+      </section>}
+      {tab==="Module activation"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Enterprise module activation</h3><p>Enable or disable modules available to this tenant. Core modules are protected.</p></div></div>
+        <div className="platform-module-grid">{modules.map(m=><article className="platform-module" key={m.module_key}><div><strong>{m.name}</strong><span>{m.category} · {m.module_key}</span>{m.description&&<small>{m.description}</small>}</div><button className={m.is_enabled?"module-toggle enabled":"module-toggle"} disabled={busy||m.is_core} onClick={()=>void toggleModule(m)} aria-pressed={m.is_enabled}><span/>{m.is_enabled?"Enabled":"Disabled"}</button></article>)}</div>
+        <p className="platform-footnote">Activation controls tenant availability only. Module-level authorization and licensing enforcement must also be validated before commercial release.</p>
+      </section>}
+    </>}
+  </section>;
+}
