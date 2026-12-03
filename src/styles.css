@@ -80,3 +80,60 @@ input:focus,select:focus,textarea:focus{outline-color:var(--action-orange)}
 .button-gold:focus-visible,.text-button:focus-visible,.nav-item:focus-visible{outline:2px solid var(--action-orange);outline-offset:2px}
 .project-kicker,.eyebrow{color:var(--gold-dark)}
 .eyebrow-dot{background:var(--action-orange)}
+
+
+/* Refined light-grey / gold / orange visual direction */
+:root{
+  --app-bg:#eceff1;
+  --surface:#f8f9fa;
+  --surface-muted:#eef1f2;
+  --ink:#292d30;
+  --muted:#70797e;
+  --line:#dfe3e5;
+  --gold:#c9a45d;
+  --gold-dark:#8f6d31;
+  --gold-soft:#f5efdf;
+  --action-orange:#ed762f;
+  --action-orange-dark:#cf5d20;
+  --action-orange-soft:#fff0e7;
+}
+body{background:var(--app-bg);color:var(--ink)}
+.topbar{background:#fafbfb;border-bottom-color:#dfe3e5}
+.stat-card,.panel,.module-card,.project-kpi,.project-data-panel{
+  background:var(--surface);
+  border-color:var(--line);
+}
+.panel-heading,.project-section-head{color:var(--ink)}
+.project-data-table th{background:#edf0f1;color:#667176}
+.project-data-table td{background:#fafbfb;border-top-color:#e5e8e9}
+.project-register-toolbar input,.project-register-toolbar select,
+.project-form-grid input,.project-form-grid select,
+.inline-entry-form input,.inline-entry-form select{
+  background:#fbfcfc;border-color:#dfe3e5;
+}
+.stat-card,.module-card,.project-kpi{box-shadow:0 2px 9px #28343a08}
+.stat-card:hover,.module-card:hover,.project-kpi:hover{
+  border-color:#d8c18f;
+}
+.workspace-icon,.stat-icon,.module-icon,.project-line-icon{
+  background:var(--gold-soft);color:var(--gold-dark);
+}
+.brand-mark{border-color:var(--gold);color:var(--gold)}
+.nav-item.active{
+  background:#f4efe4;color:#765b2d;
+  box-shadow:inset 3px 0 var(--action-orange);
+}
+.button-gold,.auth-form .button{
+  background:var(--action-orange);border-color:var(--action-orange);color:#fff;
+}
+.button-gold:hover,.auth-form .button:hover{
+  background:var(--action-orange-dark);border-color:var(--action-orange-dark);
+}
+.project-tab.selected,.text-button,.help-card button{color:var(--action-orange-dark)}
+.project-tab.selected{border-bottom-color:var(--action-orange)}
+.notification i,.eyebrow-dot{background:var(--action-orange)}
+.project-line-progress .progress-track i{background:var(--gold)}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--action-orange);
+  box-shadow:0 0 0 2px #ed762f20;
+}
