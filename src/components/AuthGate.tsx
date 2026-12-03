@@ -51,10 +51,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
         const {error:authError}=await supabase!.auth.signInWithPassword({email,password});
         if(authError)throw authError;
       }else{
-        const {data,error:authError}=await supabase!.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});
+        const {data,error:authError}=await supabase!.auth.signUp({email,password});
         if(authError)throw authError;
-        if(!data.session)setMessage("Account created. Check your email to confirm the account, then sign in.");
-        else setMessage("Account created successfully.");
+        if(!data.session){setMessage("Account created, but email confirmation is still enabled. Disable Confirm email in Supabase Authentication settings, then sign in.");}
+        else setMessage("Account created successfully. Your workspace setup is ready.");
       }
     }catch(err){setError(err instanceof Error?err.message:"Authentication failed.");}
     finally{setBusy(false);}
