@@ -4,9 +4,9 @@ import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 
 type ReportRow={module:string;metric:string;value:string;detail:string};
-type Snapshot={companies:number;branches:number;customers:number;leads:number;opportunities:number;projects:number;activeProjects:number;tasks:number;employees:number;attendance:number;pendingLeave:number;assets:number;purchaseOrders:number;postedReceipts:number;stockPositions:number;postedJournals:number;debits:number;credits:number;invoices:number;receivables:number;payables:number};
+type Snapshot={companies:number;branches:number;customers:number;leads:number;opportunities:number;projects:number;activeProjects:number;tasks:number;employees:number;attendance:number;pendingLeave:number;assets:number;purchaseOrders:number;postedReceipts:number;stockPositions:number;postedJournals:number;debits:number;credits:number;invoices:number;receivables:string;payables:string};
 
-const empty:Snapshot={companies:0,branches:0,customers:0,leads:0,opportunities:0,projects:0,activeProjects:0,tasks:0,employees:0,attendance:0,pendingLeave:0,assets:0,purchaseOrders:0,postedReceipts:0,stockPositions:0,postedJournals:0,debits:0,credits:0,invoices:0,receivables:0,payables:0};
+const empty:Snapshot={companies:0,branches:0,customers:0,leads:0,opportunities:0,projects:0,activeProjects:0,tasks:0,employees:0,attendance:0,pendingLeave:0,assets:0,purchaseOrders:0,postedReceipts:0,stockPositions:0,postedJournals:0,debits:0,credits:0,invoices:0,receivables:"0",payables:"0"};
 
 export function ReportsAnalytics(){
  const {id:tenantId}=useTenant();
@@ -25,14 +25,14 @@ export function ReportsAnalytics(){
    supabase.from("employees").select("id,status").eq("tenant_id",tenantId),
    supabase.from("attendance").select("id").eq("tenant_id",tenantId),
    supabase.from("leave_requests").select("id,status").eq("tenant_id",tenantId),
-   supabase.from("fixed_assets").select("id,acquisition_cost").eq("tenant_id",tenantId),
+   supabase.from("fixed_assets").select("id,acquisition_cost,currency").eq("tenant_id",tenantId),
    supabase.from("purchase_orders").select("id,status").eq("tenant_id",tenantId),
    supabase.from("goods_receipts").select("id,status").eq("tenant_id",tenantId),
    supabase.from("stock_balances").select("item_id,quantity_on_hand").eq("tenant_id",tenantId),
    supabase.from("journal_entries").select("id,status").eq("tenant_id",tenantId),
    supabase.from("journal_lines").select("journal_entry_id,debit,credit").eq("tenant_id",tenantId),
-   supabase.from("sales_invoices").select("id,balance_due").eq("tenant_id",tenantId),
-   supabase.from("supplier_bills").select("id,balance_due").eq("tenant_id",tenantId)
+   supabase.from("sales_invoices").select("id,balance_due,currency").eq("tenant_id",tenantId),
+   supabase.from("supplier_bills").select("id,balance_due,currency").eq("tenant_id",tenantId)
   ]);
   const failed=results.find(x=>x.error);if(failed?.error)setError(failed.error.message);
   const [co,br,cu,le,op,pr,pt,em,at,lv,fa,po,gr,st,je,jl,si,sb]=results;
@@ -45,9 +45,12 @@ export function ReportsAnalytics(){
    postedJournals:je.data?.filter(x=>x.status==="posted").length??0,
    debits:jl.data?.filter(x=>(je.data??[]).some(j=>j.id===x.journal_entry_id&&j.status==="posted")).reduce((s,x)=>s+Number(x.debit),0)??0,
    credits:jl.data?.filter(x=>(je.data??[]).some(j=>j.id===x.journal_entry_id&&j.status==="posted")).reduce((s,x)=>s+Number(x.credit),0)??0,
-   invoices:si.data?.length??0,receivables:si.data?.reduce((s,x)=>s+Number(x.balance_due),0)??0,payables:sb.data?.reduce((s,x)=>s+Number(x.balance_due),0)??0
+   invoices:si.data?.length??0,
+   receivables:(()=>{const map=new Map<string,number>();(si.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.balance_due)));return [...map].map(([c,v])=>c+" "+v.toFixed(2)).join(" · ")||"0";})(),
+   payables:(()=>{const map=new Map<string,number>();(sb.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.balance_due)));return [...map].map(([c,v])=>c+" "+v.toFixed(2)).join(" · ")||"0";})()
   };
   setData(snap);setCurrency(co.data?.[0]?.base_currency||"USD");
+  const assetValueByCurrency=(()=>{const map=new Map<string,number>();(fa.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.acquisition_cost)));return [...map].map(([code,value])=>code+" "+value.toFixed(2)).join(" · ")||"0.00";})();
   setRows([
    {module:"Organization",metric:"Companies",value:String(snap.companies),detail:`${snap.branches} branches`},
    {module:"Sales & CRM",metric:"Customers",value:String(snap.customers),detail:`${snap.leads} leads · ${snap.opportunities} opportunities`},
@@ -56,9 +59,9 @@ export function ReportsAnalytics(){
    {module:"Procurement",metric:"Purchase orders",value:String(snap.purchaseOrders),detail:`${snap.postedReceipts} posted goods receipts`},
    {module:"Inventory",metric:"Stock positions",value:String(snap.stockPositions),detail:"Warehouse/item balance records"},
    {module:"Finance",metric:"Posted journals",value:String(snap.postedJournals),detail:`Debits ${snap.debits.toFixed(2)} · Credits ${snap.credits.toFixed(2)}`},
-   {module:"Finance",metric:"Receivables",value:snap.receivables.toFixed(2),detail:`${snap.invoices} sales invoices`},
-   {module:"Finance",metric:"Payables",value:snap.payables.toFixed(2),detail:"Supplier bill balances"},
-   {module:"Fixed Assets",metric:"Registered assets",value:String(snap.assets),detail:`${snap.assets?fa.data?.reduce((s,x)=>s+Number(x.acquisition_cost),0).toFixed(2):"0.00"} acquisition value (mixed currencies not converted)`}
+   {module:"Finance",metric:"Receivables",value:snap.receivables,detail:`${snap.invoices} sales invoices · balances grouped by currency`},
+   {module:"Finance",metric:"Payables",value:snap.payables,detail:"Supplier bill balances grouped by currency"},
+   {module:"Fixed Assets",metric:"Registered assets",value:String(snap.assets),detail:`${assetValueByCurrency} acquisition value (grouped by currency)`}
   ]);
   setRefreshed(new Date().toLocaleString());setLoading(false);
  },[tenantId]);
