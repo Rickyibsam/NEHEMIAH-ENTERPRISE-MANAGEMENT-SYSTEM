@@ -166,7 +166,7 @@ export function RoleAdministration({ tenantId, roles, companies, branches, onCha
         <div className="platform-form-grid">
           <label>Workspace member<select required value={assignment.user_id} onChange={e=>setAssignment({...assignment,user_id:e.target.value})}><option value="">Select member</option>{members.filter(m=>m.status==="active").map(m=><option key={m.user_id} value={m.user_id}>{m.display_name} · {m.user_id.slice(0,8)}</option>)}</select></label>
           <label>Role<select required value={assignment.role_id} onChange={e=>setAssignment({...assignment,role_id:e.target.value})}><option value="">Select role</option>{roles.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-          <label>Company<select required value={assignment.company_id} onChange={e=>setAssignment({...assignment,company_id:e.target.value,branch_id:""})}><option value="">Select company</option>{companies.filter(c=>true).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label>Company<select required value={assignment.company_id} onChange={e=>setAssignment({...assignment,company_id:e.target.value,branch_id:""})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>Branch<select required value={assignment.branch_id} onChange={e=>setAssignment({...assignment,branch_id:e.target.value})} disabled={!assignment.company_id}><option value="">Select branch</option>{availableBranches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
         </div>
         <button className="button button-gold" disabled={busy||!members.some(m=>m.status==="active")}><UserPlus size={14}/> Assign role</button>
