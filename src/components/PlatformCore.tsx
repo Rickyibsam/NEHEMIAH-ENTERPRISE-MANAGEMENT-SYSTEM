@@ -3,6 +3,7 @@ import { Building2, Layers3, ShieldCheck, ToggleLeft, RefreshCw, Plus } from "lu
 import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
 import "./platform-core.css";
+import { RoleAdministration } from "./RoleAdministration";
 
 type Company = { id:string; code:string; name:string; legal_name:string|null; tax_number:string|null; country_code:string|null; base_currency:string; is_active:boolean };
 type Branch = { id:string; company_id:string; code:string; name:string; timezone:string|null; is_active:boolean };
@@ -176,10 +177,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
         <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Department</th><th>Code</th><th>Company scope</th></tr></thead><tbody>{departments.map(d=><tr key={d.id}><td><strong>{d.name}</strong></td><td>{d.code}</td><td>{companyName(d.company_id)}</td></tr>)}</tbody></table></div>
         {!departments.length&&<p className="empty-state">No departments created yet.</p>}
       </section>}
-      {tab==="Roles & permissions"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Role catalogue</h3><p>System and tenant roles currently assigned to this workspace.</p></div></div>
-        <div className="platform-record-list">{roles.map(r=><article className="platform-record" key={r.id}><div><strong>{r.name}</strong><span>{r.code} · {r.is_system?"System role":"Custom role"}</span>{r.description&&<small>{r.description}</small>}</div><span className="record-state active">Configured</span></article>)}{!roles.length&&<p className="empty-state">No roles returned. Verify role access and tenant membership.</p>}</div>
-        <p className="platform-footnote">Role creation, permission editing and user assignment will be enabled after the security administration workflow and invite lifecycle are implemented. This screen currently reads live role records and does not simulate permission changes.</p>
-      </section>}
+      {tab==="Roles & permissions"&&<RoleAdministration tenantId={tenantId} roles={roles} companies={companies} branches={branches} onChanged={()=>void load()}/>}
       {tab==="Module activation"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Enterprise module activation</h3><p>Enable or disable modules available to this tenant. Core modules are protected.</p></div></div>
         <div className="platform-module-grid">{modules.map(m=><article className="platform-module" key={m.module_key}><div><strong>{m.name}</strong><span>{m.category} · {m.module_key}</span>{m.description&&<small>{m.description}</small>}</div><button className={m.is_enabled?"module-toggle enabled":"module-toggle"} disabled={busy||m.is_core} onClick={()=>void toggleModule(m)} aria-pressed={m.is_enabled}><span/>{m.is_enabled?"Enabled":"Disabled"}</button></article>)}</div>
         <p className="platform-footnote">Activation controls tenant availability only. Module-level authorization and licensing enforcement must also be validated before commercial release.</p>
