@@ -1,0 +1,55 @@
+# NEHEMIAH ERP — Verified Implementation Baseline
+
+Last verified: 2026-12-03
+
+## Hosting and application
+- GitHub repository: `Rickyibsam/NEHEMIAH-ENTERPRISE-MANAGEMENT-SYSTEM`
+- Production branch: `main`
+- Hosting: Cloudflare Workers
+- Frontend: React 18, TypeScript, Vite
+- Database/authentication: Supabase PostgreSQL and Supabase Auth
+- Live tenant provisioning Edge Function: `provision-tenant`
+
+## Database inventory
+The connected production database currently contains 55 public application tables. Row-level security is enabled on the application tables; most tenant-owned tables have four policies, while global/reference and identity tables have narrower policy sets. Policy presence alone is not proof that every permission/data-scope rule is correct: policies must be reviewed and tested with multiple tenants, companies, branches and roles.
+
+Existing table groups:
+- Platform and access: tenants, memberships, profiles, companies, branches, departments, roles, permissions, role_permissions, user_roles, tenant_modules, module_catalog.
+- Audit and workflow: audit_logs, approval_requests, approval_actions, notifications, document_register.
+- Finance: accounts, bank_accounts, fiscal_periods, exchange_rates, journal_entries, journal_lines, tax_codes.
+- Sales and CRM: customers, leads, opportunities, quotations, sales_orders, sales_invoices.
+- Procurement: suppliers, purchase_requisitions, purchase_orders, supplier_bills.
+- Inventory: items, warehouses, stock_balances, stock_movements.
+- People: people, employees, attendance, leave_requests, payroll_runs, payroll_items.
+- Assets: fixed_assets, asset_maintenance.
+- Projects and construction: projects, project_tasks, project_milestones, project_boq_items, project_contracts, project_documents, project_quality_records, project_rfis, project_site_diaries, project_variations.
+
+## Verified recent database fixes
+- `20261203072537_fix_role_permission_audit_tenant_context`: audit events for role_permissions resolve tenant ownership through the parent role.
+- `20261203073747_fix_provision_tenant_default_company_branch`: tenant provisioning creates the initial company and Main Branch and assigns the Tenant Admin with required company and branch scope.
+- The provisioning function was tested inside a transaction and rolled back; the smoke test did not leave a test tenant behind.
+
+## Important implementation truth
+The presence of tables, RLS policies, navigation items or demo screens does not mean a module is production complete. The current dashboard contains illustrative KPI/activity values and browser-session project/contract/quality records. Several module cards and screens are previews, not database-backed business workflows.
+
+A module is complete only after all of the following exist and pass:
+1. Versioned SQL migrations and documented data model.
+2. Tenant/company/branch-safe database policies and server-side authorization.
+3. Real database-backed create/read/update/archive workflows.
+4. Domain validation, numbering, state transitions and duplicate-submit protection.
+5. Approval and audit events for consequential actions.
+6. Reports and exports reconciled to source transactions.
+7. Automated tests for permissions, tenant isolation and business rules.
+8. Build/deployment verification and user acceptance testing.
+
+## Delivery order
+1. Platform core: company/branch setup, users/memberships, role and permission assignment, module activation, numbering, audit and approvals.
+2. Finance: chart of accounts, journals, posting controls, AP/AR, bank/cash, tax, budgets and period close.
+3. Procurement and inventory: requisition-to-pay, receipts, returns, stock ledger, counts and valuation.
+4. Sales and CRM: lead-to-cash, quotations, orders, delivery, invoices and returns.
+5. People and payroll.
+6. Projects and construction controls: WBS/schedule, BOQ, RFIs, submittals, site diaries, quality, HSE, variations, claims and cost control.
+7. Fixed assets, maintenance, documents, compliance, reporting, integrations and operational hardening.
+
+## Standards approach
+Standards are applied by domain and jurisdiction rather than claimed as blanket certification. Construction workflows should map relevant controls from ISO 21502, ISO 19650, FIDIC contract forms (only where contractually selected), ISO 9001 and ISO 45001. Finance, payroll, tax, privacy and statutory reports require jurisdiction-specific configuration and review.
