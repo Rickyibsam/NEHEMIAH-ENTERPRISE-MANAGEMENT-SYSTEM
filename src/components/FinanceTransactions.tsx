@@ -55,7 +55,7 @@ export function FinanceTransactions(){
   if(headerError){setError(headerError.message);setBusy(false);return;}
   const {error:lineError}=await supabase.from("journal_lines").insert(normalized.map(l=>({...l,tenant_id:tenantId,journal_entry_id:header.id,currency:draft.currency.toUpperCase()})));
   if(lineError){setError("Draft journal header saved, but its lines could not be saved: "+lineError.message);setBusy(false);await load();return;}
-  const {data:postResult,error:postError}=await supabase.rpc("post_journal_entry",{p_entry_id:header.id});
+  const {error:postError}=await supabase.rpc("post_journal_entry",{p_entry_id:header.id});
   if(postError)setError("Balanced draft saved but posting was blocked: "+postError.message);
   else{setNotice(`Journal ${journalNo} posted successfully. Debits and credits: ${money(totalDebit,draft.currency)}.`);setDraft({...draft,journal_no:"",description:""});setLineDrafts([{account_id:"",description:"",debit:"0",credit:"0"},{account_id:"",description:"",debit:"0",credit:"0"}]);}
   await load();setBusy(false);
