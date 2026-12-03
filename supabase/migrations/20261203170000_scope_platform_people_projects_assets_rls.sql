@@ -218,15 +218,6 @@ create policy leave_requests_scoped_read on public.leave_requests for select to 
 create policy leave_requests_scoped_insert on public.leave_requests for insert to authenticated with check (private.has_employee_permission(tenant_id, employee_id, 'people.create'));
 create policy leave_requests_scoped_update on public.leave_requests for update to authenticated using (private.has_employee_permission(tenant_id, employee_id, 'people.update')) with check (private.has_employee_permission(tenant_id, employee_id, 'people.update'));
 create policy leave_requests_scoped_delete on public.leave_requests for delete to authenticated using (private.has_employee_permission(tenant_id, employee_id, 'people.delete'));
-drop policy if exists payroll_items_tenant_read on public.payroll_items;
-drop policy if exists payroll_items_tenant_insert on public.payroll_items;
-drop policy if exists payroll_items_tenant_update on public.payroll_items;
-drop policy if exists payroll_items_tenant_delete on public.payroll_items;
-create policy payroll_items_scoped_read on public.payroll_items for select to authenticated using (private.has_payroll_run_permission(tenant_id, payroll_run_id, 'people.read'));
-create policy payroll_items_scoped_insert on public.payroll_items for insert to authenticated with check (private.has_payroll_run_permission(tenant_id, payroll_run_id, 'people.create'));
-create policy payroll_items_scoped_update on public.payroll_items for update to authenticated using (private.has_payroll_run_permission(tenant_id, payroll_run_id, 'people.update')) with check (private.has_payroll_run_permission(tenant_id, payroll_run_id, 'people.update'));
-create policy payroll_items_scoped_delete on public.payroll_items for delete to authenticated using (private.has_payroll_run_permission(tenant_id, payroll_run_id, 'people.delete'));
-
 -- Replace payroll_items policies with a check of BOTH payroll company and employee scope.
 drop policy if exists payroll_items_scoped_read on public.payroll_items;
 drop policy if exists payroll_items_scoped_insert on public.payroll_items;
