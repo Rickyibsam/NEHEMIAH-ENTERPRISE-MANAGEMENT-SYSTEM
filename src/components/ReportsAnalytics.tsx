@@ -1,0 +1,89 @@
+import {useCallback,useEffect,useMemo,useState} from "react";
+import {Download,FileBarChart,RefreshCw} from "lucide-react";
+import {supabase} from "../lib/supabase";
+import {useTenant} from "./AuthGate";
+
+type ReportRow={module:string;metric:string;value:string;detail:string};
+type Snapshot={companies:number;branches:number;customers:number;leads:number;opportunities:number;projects:number;activeProjects:number;tasks:number;employees:number;attendance:number;pendingLeave:number;assets:number;purchaseOrders:number;postedReceipts:number;stockPositions:number;postedJournals:number;debits:number;credits:number;invoices:number;receivables:number;payables:number};
+
+const empty:Snapshot={companies:0,branches:0,customers:0,leads:0,opportunities:0,projects:0,activeProjects:0,tasks:0,employees:0,attendance:0,pendingLeave:0,assets:0,purchaseOrders:0,postedReceipts:0,stockPositions:0,postedJournals:0,debits:0,credits:0,invoices:0,receivables:0,payables:0};
+
+export function ReportsAnalytics(){
+ const {id:tenantId}=useTenant();
+ const [data,setData]=useState<Snapshot>(empty);const [rows,setRows]=useState<ReportRow[]>([]);
+ const [currency,setCurrency]=useState("USD");const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [refreshed,setRefreshed]=useState("");
+ const load=useCallback(async()=>{
+  if(!supabase||!tenantId)return;setLoading(true);setError("");
+  const results=await Promise.all([
+   supabase.from("companies").select("id,base_currency").eq("tenant_id",tenantId),
+   supabase.from("branches").select("id").eq("tenant_id",tenantId),
+   supabase.from("customers").select("id").eq("tenant_id",tenantId),
+   supabase.from("leads").select("id").eq("tenant_id",tenantId),
+   supabase.from("opportunities").select("id").eq("tenant_id",tenantId),
+   supabase.from("projects").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("project_tasks").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("employees").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("attendance").select("id").eq("tenant_id",tenantId),
+   supabase.from("leave_requests").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("fixed_assets").select("id,acquisition_cost").eq("tenant_id",tenantId),
+   supabase.from("purchase_orders").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("goods_receipts").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("stock_balances").select("item_id,quantity_on_hand").eq("tenant_id",tenantId),
+   supabase.from("journal_entries").select("id,status").eq("tenant_id",tenantId),
+   supabase.from("journal_lines").select("journal_entry_id,debit,credit").eq("tenant_id",tenantId),
+   supabase.from("sales_invoices").select("id,balance_due").eq("tenant_id",tenantId),
+   supabase.from("supplier_bills").select("id,balance_due").eq("tenant_id",tenantId)
+  ]);
+  const failed=results.find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  const [co,br,cu,le,op,pr,pt,em,at,lv,fa,po,gr,st,je,jl,si,sb]=results;
+  const snap:Snapshot={
+   ...empty,companies:co.data?.length??0,branches:br.data?.length??0,customers:cu.data?.length??0,leads:le.data?.length??0,opportunities:op.data?.length??0,
+   projects:pr.data?.length??0,activeProjects:pr.data?.filter(x=>["in_progress","planning"].includes(x.status)).length??0,
+   tasks:pt.data?.length??0,employees:em.data?.filter(x=>x.status==="active").length??0,attendance:at.data?.length??0,
+   pendingLeave:lv.data?.filter(x=>x.status==="pending").length??0,assets:fa.data?.length??0,purchaseOrders:po.data?.length??0,
+   postedReceipts:gr.data?.filter(x=>x.status==="posted").length??0,stockPositions:st.data?.length??0,
+   postedJournals:je.data?.filter(x=>x.status==="posted").length??0,
+   debits:jl.data?.filter(x=>(je.data??[]).some(j=>j.id===x.journal_entry_id&&j.status==="posted")).reduce((s,x)=>s+Number(x.debit),0)??0,
+   credits:jl.data?.filter(x=>(je.data??[]).some(j=>j.id===x.journal_entry_id&&j.status==="posted")).reduce((s,x)=>s+Number(x.credit),0)??0,
+   invoices:si.data?.length??0,receivables:si.data?.reduce((s,x)=>s+Number(x.balance_due),0)??0,payables:sb.data?.reduce((s,x)=>s+Number(x.balance_due),0)??0
+  };
+  setData(snap);setCurrency(co.data?.[0]?.base_currency||"USD");
+  setRows([
+   {module:"Organization",metric:"Companies",value:String(snap.companies),detail:`${snap.branches} branches`},
+   {module:"Sales & CRM",metric:"Customers",value:String(snap.customers),detail:`${snap.leads} leads · ${snap.opportunities} opportunities`},
+   {module:"Projects",metric:"Projects",value:String(snap.projects),detail:`${snap.activeProjects} planning or in progress · ${snap.tasks} tasks`},
+   {module:"People & HR",metric:"Active employees",value:String(snap.employees),detail:`${snap.attendance} attendance entries · ${snap.pendingLeave} pending leave requests`},
+   {module:"Procurement",metric:"Purchase orders",value:String(snap.purchaseOrders),detail:`${snap.postedReceipts} posted goods receipts`},
+   {module:"Inventory",metric:"Stock positions",value:String(snap.stockPositions),detail:"Warehouse/item balance records"},
+   {module:"Finance",metric:"Posted journals",value:String(snap.postedJournals),detail:`Debits ${snap.debits.toFixed(2)} · Credits ${snap.credits.toFixed(2)}`},
+   {module:"Finance",metric:"Receivables",value:snap.receivables.toFixed(2),detail:`${snap.invoices} sales invoices`},
+   {module:"Finance",metric:"Payables",value:snap.payables.toFixed(2),detail:"Supplier bill balances"},
+   {module:"Fixed Assets",metric:"Registered assets",value:String(snap.assets),detail:`${snap.assets?fa.data?.reduce((s,x)=>s+Number(x.acquisition_cost),0).toFixed(2):"0.00"} acquisition value (mixed currencies not converted)`}
+  ]);
+  setRefreshed(new Date().toLocaleString());setLoading(false);
+ },[tenantId]);
+ useEffect(()=>{void load();},[load]);
+ const money=(n:number)=>new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:2}).format(n);
+ const cards=useMemo(()=>[
+  {label:"Companies",value:data.companies,detail:`${data.branches} branches`},
+  {label:"Customers",value:data.customers,detail:`${data.leads} leads · ${data.opportunities} opportunities`},
+  {label:"Projects",value:data.projects,detail:`${data.activeProjects} active/planning`},
+  {label:"Employees",value:data.employees,detail:`${data.pendingLeave} pending leave`},
+  {label:"Posted journals",value:data.postedJournals,detail:`Dr ${money(data.debits)} · Cr ${money(data.credits)}`},
+  {label:"Goods receipts",value:data.postedReceipts,detail:`${data.stockPositions} stock positions`}
+ ],[data,currency]);
+ function exportCsv(){
+  const csv=["Module,Metric,Value,Detail",...rows.map(r=>[r.module,r.metric,r.value,r.detail].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(","))].join("\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="nehemiah-erp-operational-report.csv";a.click();URL.revokeObjectURL(url);
+ }
+ return <section className="platform-workspace">
+  <div className="platform-hero"><div><div className="project-kicker"><FileBarChart size={14}/> INSIGHTS · LIVE REPORTING</div><h2>Reports & Analytics</h2><p>Live operational summaries sourced from authorized Supabase records. Amounts remain in their stored currencies unless explicitly stated.</p></div><div className="welcome-actions"><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button><button className="button button-gold" onClick={exportCsv} disabled={!rows.length}><Download size={14}/> Export CSV</button></div></div>
+  {error&&<div className="platform-alert error">{error}</div>}
+  <div className="stat-grid">{cards.map(c=><article className="stat-card" key={c.label}><div className="stat-top"><span>{c.label}</span></div><div className="stat-value">{c.value}</div><div className="stat-foot"><span>{c.detail}</span></div></article>)}</div>
+  <section className="panel platform-panel"><div className="panel-heading"><div><h3>Operational report register</h3><p>Values are calculated from live tenant-visible tables; blank modules are shown as zero, not demo estimates.</p></div><span className="record-state active">{loading?"Refreshing":"Live data"}</span></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Module</th><th>Metric</th><th>Value</th><th>Detail</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i}><td>{r.module}</td><td><strong>{r.metric}</strong></td><td>{r.value}</td><td>{r.detail}</td></tr>)}{!rows.length&&<tr><td colSpan={4}>Loading live reporting data…</td></tr>}</tbody></table></div>
+  </section>
+  <p className="platform-footnote">Report totals respect current row-level security. Receivables and payables are raw balance totals and are not consolidated across currencies. Detailed P&L, balance sheet, cash flow, inventory valuation, payroll cost and project earned-value reports are pending reconciliation and accounting rules.</p>
+  <p className="platform-footnote">Last refreshed: {refreshed||"Not yet loaded"}</p>
+ </section>;
+}
