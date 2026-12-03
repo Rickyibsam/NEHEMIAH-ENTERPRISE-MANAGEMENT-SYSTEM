@@ -66,3 +66,9 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Sales & CRM is being connected to live customer, lead and opportunity workflows; opportunity company scoping is being added in this batch.
 - Item master data remains tenant-shared because the current schema has no company scope. Opportunities also need a reviewed scope design because they currently inherit only tenant_id and optional customer/lead links.
 - Catalog SQL checks do not replace runtime tests with separate tenant/company/branch identities. Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
+
+
+## Quality & HSE controls — implementation batch
+- Added a company/optional-branch scoped enterprise register for inspections, HSE incidents, corrective actions and risk assessments.
+- Database policies use quality permissions and the company/branch authorization helpers; composite foreign keys prevent cross-tenant or cross-company branch assignment.
+- The workspace supports record creation, status updates and risk scoring. Attachments, formal investigation templates, scheduled audits, legal registers, environmental KPIs and certification evidence remain follow-up scope.
