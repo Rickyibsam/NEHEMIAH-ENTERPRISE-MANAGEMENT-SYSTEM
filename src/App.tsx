@@ -11,7 +11,7 @@ import { FinanceTransactions } from "./components/FinanceTransactions";
 import { ReportsAnalytics } from "./components/ReportsAnalytics";
 import { PayrollManagement } from "./components/PayrollManagement";
 import { ProcurementTransactions } from "./components/ProcurementTransactions";
-import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Plus, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
 type ModuleItem = { name: string; group: string; detail: string; icon: typeof Gauge; status: "Foundation" | "Coming soon" };
 const modules: ModuleItem[] = [
   { name: "Finance & Accounting", group: "Finance", detail: "General ledger, cash flow, payables and receivables", icon: Wallet, status: "Foundation" },
