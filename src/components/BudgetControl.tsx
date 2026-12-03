@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
-import {BadgeDollarSign,CheckCircle2,Plus,RefreshCw,Target} from "lucide-react";
+import {CheckCircle2,Plus,RefreshCw,Target} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 
