@@ -6,7 +6,7 @@ import {useTenant} from "./AuthGate";
 type Company={id:string;name:string};
 type Branch={id:string;company_id:string;name:string};
 type Tab="Inspections"|"HSE incidents"|"Corrective actions"|"Risk assessments";
-type Row={id:string;company_id:string;branch_id:string|null;status?:string;result?:string;inspection_no?:string;inspection_type?:string;subject?:string;inspection_date?:string;location?:string;findings?:string;incident_no?:string;incident_date?:string;incident_type?:string;severity?:string;description?:string;immediate_action?:string;lost_time?:boolean;action_no?:string;source_type?:string;due_date?:string;verification_notes?:string;assessment_no?:string;activity?:string;hazard?:string;likelihood?:number;severity_score?:number;controls?:string;residual_likelihood?:number|null;residual_severity?:number|null;review_date?:string};
+type Row={id:string;company_id:string;branch_id:string|null;status?:string;result?:string;inspection_no?:string;inspection_type?:string;subject?:string;inspection_date?:string;location?:string;findings?:string;incident_no?:string;incident_date?:string;incident_type?:string;severity?:string|number;description?:string;immediate_action?:string;lost_time?:boolean;action_no?:string;source_type?:string;due_date?:string;verification_notes?:string;assessment_no?:string;activity?:string;hazard?:string;likelihood?:number;severity_score?:number;controls?:string;residual_likelihood?:number|null;residual_severity?:number|null;review_date?:string};
 const tabs:Tab[]=["Inspections","HSE incidents","Corrective actions","Risk assessments"];
 
 export function QualityHSE(){
@@ -48,8 +48,8 @@ export function QualityHSE(){
  }
  async function updateStatus(row:Row,status:string){
   if(!supabase)return;setBusy(true);setError("");setNotice("");
-  const patch:Record<string,unknown>={status,updated_at:new Date().toISOString()};
-  if(tab==="Inspections")patch.result=status;
+  const patch:Record<string,unknown>={updated_at:new Date().toISOString()};
+  if(tab==="Inspections")patch.result=status;else patch.status=status;
   if(tab==="HSE incidents"&&status==="closed")patch.closed_at=new Date().toISOString();
   if(tab==="Corrective actions"&&["completed","verified"].includes(status))patch.completed_at=new Date().toISOString();
   const {error:updateError}=await supabase.from(table).update(patch).eq("id",row.id).eq("tenant_id",tenantId);
@@ -103,7 +103,7 @@ export function QualityHSE(){
   </section>
   <section className="panel platform-panel"><div className="panel-heading"><div><h3>{tab} register</h3><p>{rows.length} records loaded · maximum 200 most recent</p></div></div>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Reference</th><th>Company / branch</th><th>Record</th><th>Risk / result</th><th>Status</th><th>Update</th></tr></thead><tbody>
-    {rows.map(r=><tr key={r.id}><td>{r.inspection_no??r.incident_no??r.action_no??r.assessment_no??"—"}</td><td>{companyName(r.company_id)} · {branchName(r.branch_id)}</td><td>{label(r)}</td><td>{r.severity??r.result??(r.likelihood&&r.severity_score?String(r.likelihood*r.severity_score):"—")}</td><td>{r.status??r.result??"active"}</td><td><select disabled={busy} value={r.status??r.result??"pending"} onChange={e=>void updateStatus(r,e.target.value)}>{(tab==="Inspections"?["pending","pass","fail","conditional"]:tab==="HSE incidents"?["open","investigating","action_required","closed"]:tab==="Corrective actions"?["open","in_progress","completed","verified","overdue"]:["active","under_review","closed"]).map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></td></tr>)}
+    {rows.map(r=><tr key={r.id}><td>{r.inspection_no??r.incident_no??r.action_no??r.assessment_no??"—"}</td><td>{companyName(r.company_id)} · {branchName(r.branch_id)}</td><td>{label(r)}</td><td>{tab==="Risk assessments"?`${r.likelihood} × ${r.severity} = ${Number(r.likelihood)*Number(r.severity)}`:r.severity??r.result??"—"}</td><td>{r.status??r.result??"active"}</td><td><select disabled={busy} value={r.status??r.result??"pending"} onChange={e=>void updateStatus(r,e.target.value)}>{(tab==="Inspections"?["pending","pass","fail","conditional"]:tab==="HSE incidents"?["open","investigating","action_required","closed"]:tab==="Corrective actions"?["open","in_progress","completed","verified","overdue"]:["active","under_review","closed"]).map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></td></tr>)}
     {!rows.length&&<tr><td colSpan={6}>{loading?"Loading records…":"No records have been created yet."}</td></tr>}
    </tbody></table></div>
   </section>
