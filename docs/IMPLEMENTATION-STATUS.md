@@ -72,3 +72,10 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Added a company/optional-branch scoped enterprise register for inspections, HSE incidents, corrective actions and risk assessments.
 - Database policies use quality permissions and the company/branch authorization helpers; composite foreign keys prevent cross-tenant or cross-company branch assignment.
 - The workspace supports record creation, status updates and risk scoring. Attachments, formal investigation templates, scheduled audits, legal registers, environmental KPIs and certification evidence remain follow-up scope.
+
+
+## Budget & Cost Control — implementation batch
+- Added company/branch-scoped cost centres and budget headers with date-bounded expense allocations.
+- Draft budgets require finance approval; approved budgets and their allocation lines are locked.
+- Budget-versus-actual compares approved budget allocations with posted expense-account journal activity in the same company/branch and currency context.
+- Forecasting, commitment accounting for open purchase orders, rolling forecasts and variance commentary remain follow-up scope.
