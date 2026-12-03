@@ -11,20 +11,20 @@ Last verified: 2026-12-03
 - Live tenant provisioning Edge Function: `provision-tenant`
 
 ## Database inventory
-The connected production database currently contains 55 public application tables. Row-level security is enabled on the application tables; most tenant-owned tables have four policies, while global/reference and identity tables have narrower policy sets. Policy presence alone is not proof that every permission/data-scope rule is correct: policies must be reviewed and tested with multiple tenants, companies, branches and roles.
+The connected production database currently contains 59 public application tables. Row-level security is enabled on the application tables; most tenant-owned tables have four policies, while global/reference and identity tables have narrower policy sets. Policy presence alone is not proof that every permission/data-scope rule is correct: policies must be reviewed and tested with multiple tenants, companies, branches and roles.
 
 Existing table groups:
 - Platform and access: tenants, memberships, profiles, companies, branches, departments, roles, permissions, role_permissions, user_roles, tenant_modules, module_catalog.
 - Audit and workflow: audit_logs, approval_requests, approval_actions, notifications, document_register.
 - Finance: accounts, bank_accounts, fiscal_periods, exchange_rates, journal_entries, journal_lines, tax_codes.
 - Sales and CRM: customers, leads, opportunities, quotations, sales_orders, sales_invoices.
-- Procurement: suppliers, purchase_requisitions, purchase_orders, supplier_bills.
+- Procurement: suppliers, purchase_requisitions, purchase_orders, purchase_order_lines, goods_receipts, goods_receipt_lines, supplier_bills.
 - Inventory: items, warehouses, stock_balances, stock_movements.
 - People: people, employees, attendance, leave_requests, payroll_runs, payroll_items.
 - Assets: fixed_assets, asset_maintenance.
 - Projects and construction: projects, project_tasks, project_milestones, project_boq_items, project_contracts, project_documents, project_quality_records, project_rfis, project_site_diaries, project_variations.
 
-## Verified recent database fixes
+## Module catalogue baseline\nThe production `module_catalog` contains 13 registered modules: Overview, Companies & Branches, Access & Security, Finance & Accounting, Sales & CRM, Procurement, Inventory, People & HR, Projects & Construction, Fixed Assets, Quality & HSE, Document Control and Reports & Analytics. Payroll is a People/HR capability in the current catalog, although it has its own navigation entry. The Module Centre reads this catalog so it stays aligned with database configuration.\n\n## Verified recent database fixes
 - `20261203072537_fix_role_permission_audit_tenant_context`: audit events for role_permissions resolve tenant ownership through the parent role.
 - `20261203073747_fix_provision_tenant_default_company_branch`: tenant provisioning creates the initial company and Main Branch and assigns the Tenant Admin with required company and branch scope.
 - `20261203120000_add_company_branch_permission_helpers`: company- and branch-scoped permission helpers are merged and applied to production. Verification confirmed execute access for authenticated users and no execute access for anon.
