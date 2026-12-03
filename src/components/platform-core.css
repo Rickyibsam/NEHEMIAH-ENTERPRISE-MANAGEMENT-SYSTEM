@@ -7,3 +7,25 @@
 .platform-record .platform-form{margin-top:12px;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:10px}
 .platform-record .platform-form-grid{margin-bottom:10px}
 .platform-record{align-items:flex-start}
+
+
+.role-admin{display:grid;gap:18px}
+.role-admin-grid{display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.4fr);gap:18px}
+.role-admin .platform-panel{min-width:0;padding:18px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--panel,#fff)}
+.role-admin .panel-heading h3{display:flex;align-items:center;gap:8px}
+.role-select{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.role-select+ .role-select{margin-top:8px}
+.role-select.selected{border-color:var(--gold,#d49b2a);background:rgba(212,155,42,.08)}
+.role-select span:first-child{display:grid;gap:4px}
+.role-select small,.permission-item small{display:block;color:var(--muted,#667085);font-size:12px}
+.permission-groups{display:grid;gap:14px;max-height:520px;overflow:auto;margin:14px 0}
+.permission-group{padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:10px}
+.permission-group>strong{text-transform:capitalize;display:block;margin-bottom:10px}
+.permission-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.permission-item{display:flex;align-items:flex-start;gap:9px;padding:8px;border-radius:8px;background:rgba(120,120,120,.05);font-size:13px}
+.permission-item input{margin-top:3px;accent-color:var(--gold,#d49b2a)}
+.permission-item span{min-width:0;overflow-wrap:anywhere}
+.permission-item b{text-transform:capitalize}
+.role-assignment-panel .platform-form-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.role-admin-grid{grid-template-columns:1fr}.role-assignment-panel .platform-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.permission-items,.role-assignment-panel .platform-form-grid{grid-template-columns:1fr}}
