@@ -179,3 +179,15 @@ create policy budget_lines_delete on public.budget_lines for delete to authentic
 create index if not exists cost_centers_scope_idx on public.cost_centers(tenant_id,company_id,branch_id,is_active);
 create index if not exists budgets_scope_idx on public.budgets(tenant_id,company_id,branch_id,period_start,period_end);
 create index if not exists budget_lines_budget_idx on public.budget_lines(tenant_id,budget_id,account_id);
+
+create policy budgets_approve_update on public.budgets for update to authenticated using(
+ case when branch_id is null then private.has_company_permission(tenant_id,company_id,'finance.approve')
+ else private.has_branch_permission(tenant_id,company_id,branch_id,'finance.approve') end)
+ with check(case when branch_id is null then private.has_company_permission(tenant_id,company_id,'finance.approve')
+ else private.has_branch_permission(tenant_id,company_id,branch_id,'finance.approve') end);
+
+create trigger audit_cost_centers after insert or update or delete on public.cost_centers for each row execute function private.write_audit_log();
+create trigger audit_budgets after insert or update or delete on public.budgets for each row execute function private.write_audit_log();
+create trigger audit_budget_lines after insert or update or delete on public.budget_lines for each row execute function private.write_audit_log();
+create trigger cost_centers_updated_at before update on public.cost_centers for each row execute function public.set_updated_at();
+create trigger budgets_updated_at before update on public.budgets for each row execute function public.set_updated_at();
