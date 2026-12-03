@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { AuthGate, useTenant } from "./components/AuthGate";
 import { PlatformCore } from "./components/PlatformCore";
 import { FinanceFoundation } from "./components/FinanceFoundation";
@@ -11,7 +12,7 @@ const modules: ModuleItem[] = [
   { name: "Procurement", group: "Supply chain", detail: "Purchasing, suppliers and approvals", icon: ShoppingCart, status: "Coming soon" },
   { name: "Inventory", group: "Supply chain", detail: "Stock, warehouses, transfers and valuation", icon: Package, status: "Coming soon" },
   { name: "Human Resources", group: "People", detail: "Employee records, organization and leave", icon: Users, status: "Coming soon" },
-  { name: "Projects", group: "Operations", detail: "Project controls, construction, BOQ, site operations and delivery", icon: HardHat, status: "Coming soon" },
+  { name: "Projects", group: "Operations", detail: "Live project register, work breakdown tasks and milestones", icon: HardHat, status: "Foundation" },
   { name: "Assets & Maintenance", group: "Operations", detail: "Asset register, depreciation and work orders", icon: Building2, status: "Coming soon" },
   { name: "Reports & Analytics", group: "Insights", detail: "Management reporting and performance insights", icon: FileBarChart, status: "Coming soon" }
 ];
