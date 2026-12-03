@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Building2, GitBranch, Layers3, ShieldCheck, ToggleLeft, RefreshCw, Plus, Save } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
+import "./platform-core.css";
 
 type Company = { id:string; code:string; name:string; legal_name:string|null; tax_number:string|null; country_code:string|null; base_currency:string; is_active:boolean };
 type Branch = { id:string; company_id:string; code:string; name:string; timezone:string|null; is_active:boolean };
