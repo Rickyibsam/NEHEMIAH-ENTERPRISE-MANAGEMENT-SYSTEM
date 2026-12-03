@@ -27,7 +27,8 @@ Existing table groups:
 ## Verified recent database fixes
 - `20261203072537_fix_role_permission_audit_tenant_context`: audit events for role_permissions resolve tenant ownership through the parent role.
 - `20261203073747_fix_provision_tenant_default_company_branch`: tenant provisioning creates the initial company and Main Branch and assigns the Tenant Admin with required company and branch scope.
-- `20261203120000_add_company_branch_permission_helpers`: additive company- and branch-scoped permission helpers are merged and applied to the connected production database. Verification confirmed execute access for authenticated users and no execute access for anon.
+- `20261203120000_add_company_branch_permission_helpers`: company- and branch-scoped permission helpers are merged and applied to production. Verification confirmed execute access for authenticated users and no execute access for anon.
+- `20261203150000_scope_finance_rls_by_company_branch`: production RLS now scopes accounts, bank accounts and fiscal periods by company, and journal headers/lines by company or branch. The catalog regression SQL passed after application.
 - The provisioning function was tested inside a transaction and rolled back; the smoke test did not leave a test tenant behind.
 
 ## Important implementation truth
@@ -57,7 +58,7 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 
 ## Company and branch authorization hardening (in progress)
 - The original tenant permission helper did not compare assigned `user_roles.company_id` or `user_roles.branch_id` to target rows.
-- Company- and branch-scoped helper functions are now available in production.
-- The next finance RLS migration is prepared to scope chart of accounts, bank accounts, fiscal periods, journal headers and journal lines to the assigned company/branch. It remains pending PR validation and review before application.
-- The accompanying SQL test checks policy catalog coverage and removal of the legacy tenant-only policies. It does not replace runtime tests with separate tenant/company/branch identities.
-- Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
+- Finance core RLS is now company/branch-aware in production.
+- The next migration scopes procurement and sales records by company and makes warehouse, stock balance and stock movement access inherit the warehouse's company/branch assignment. Its SQL was tested inside a transaction and rolled back; it is pending PR validation.
+- Item master data remains tenant-shared because the current schema has no company scope. Opportunities also need a reviewed scope design because they currently inherit only tenant_id and optional customer/lead links.
+- Catalog SQL checks do not replace runtime tests with separate tenant/company/branch identities. Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
