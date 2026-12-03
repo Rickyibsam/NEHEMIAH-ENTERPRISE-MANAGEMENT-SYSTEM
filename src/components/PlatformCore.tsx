@@ -26,6 +26,10 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
   const [companyDraft,setCompanyDraft]=useState(emptyCompany);
   const [branchDraft,setBranchDraft]=useState(emptyBranch);
   const [departmentDraft,setDepartmentDraft]=useState(emptyDepartment);
+  const [editingCompany,setEditingCompany]=useState<string|null>(null);
+  const [editingBranch,setEditingBranch]=useState<string|null>(null);
+  const [companyEdit,setCompanyEdit]=useState({name:"",legal_name:"",tax_number:"",country_code:"",base_currency:"USD"});
+  const [branchEdit,setBranchEdit]=useState({name:"",timezone:"UTC"});
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -86,6 +90,40 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
     setBusy(false);
   }
 
+  async function saveCompany(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!supabase||!editingCompany)return;setBusy(true);setError("");setNotice("");
+    const {error:saveError}=await supabase.from("companies").update({name:companyEdit.name.trim(),legal_name:companyEdit.legal_name.trim()||null,tax_number:companyEdit.tax_number.trim()||null,country_code:companyEdit.country_code.trim().toUpperCase()||null,base_currency:companyEdit.base_currency}).eq("id",editingCompany).eq("tenant_id",tenantId);
+    if(saveError)setError(saveError.message);else{setEditingCompany(null);setNotice("Company details updated.");await load();}
+    setBusy(false);
+  }
+
+  async function setCompanyActive(company:Company){
+    if(!supabase)return;
+    const next=!company.is_active;
+    if(!window.confirm(next?"Reactivate this company?":"Deactivate this company? Existing records will be retained."))return;
+    setBusy(true);setError("");setNotice("");
+    const {error:updateError}=await supabase.from("companies").update({is_active:next}).eq("id",company.id).eq("tenant_id",tenantId);
+    if(updateError)setError(updateError.message);else{setNotice(next?"Company reactivated.":"Company deactivated; its records were retained.");await load();}
+    setBusy(false);
+  }
+
+  async function saveBranch(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!supabase||!editingBranch)return;setBusy(true);setError("");setNotice("");
+    const {error:saveError}=await supabase.from("branches").update({name:branchEdit.name.trim(),timezone:branchEdit.timezone.trim()||null}).eq("id",editingBranch).eq("tenant_id",tenantId);
+    if(saveError)setError(saveError.message);else{setEditingBranch(null);setNotice("Branch details updated.");await load();}
+    setBusy(false);
+  }
+
+  async function setBranchActive(branch:Branch){
+    if(!supabase)return;
+    const next=!branch.is_active;
+    if(!window.confirm(next?"Reactivate this branch?":"Deactivate this branch? Existing records will be retained."))return;
+    setBusy(true);setError("");setNotice("");
+    const {error:updateError}=await supabase.from("branches").update({is_active:next}).eq("id",branch.id).eq("tenant_id",tenantId);
+    if(updateError)setError(updateError.message);else{setNotice(next?"Branch reactivated.":"Branch deactivated; its records were retained.");await load();}
+    setBusy(false);
+  }
+
   async function toggleModule(module:Module){
     if(!supabase||module.is_core)return;setBusy(true);setError("");setNotice("");
     const existing=await supabase.from("tenant_modules").select("module_key").eq("tenant_id",tenantId).eq("module_key",module.module_key).maybeSingle();
@@ -117,7 +155,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
               <label>Base currency<select value={companyDraft.base_currency} onChange={e=>setCompanyDraft({...companyDraft,base_currency:e.target.value})}>{currencyOptions.map(c=><option key={c}>{c}</option>)}</select></label>
             </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Create company</button>
           </form>
-          <div className="platform-record-list">{companies.map(c=><article className="platform-record" key={c.id}><div><strong>{c.name}</strong><span>{c.code} · {c.country_code??"Country not set"} · {c.base_currency}</span>{c.legal_name&&<small>{c.legal_name}</small>}</div><span className={c.is_active?"record-state active":"record-state"}>{c.is_active?"Active":"Inactive"}</span></article>)}{!companies.length&&<p className="empty-state">No company records found for this workspace.</p>}</div>
+          <div className="platform-record-list">{companies.map(c=><article className="platform-record" key={c.id}><div><strong>{c.name}</strong><span>{c.code} · {c.country_code??"Country not set"} · {c.base_currency}</span>{c.legal_name&&<small>{c.legal_name}</small>}{editingCompany===c.id&&<form className="platform-form" onSubmit={saveCompany}><div className="platform-form-grid"><label>Company name<input required value={companyEdit.name} onChange={e=>setCompanyEdit({...companyEdit,name:e.target.value})}/></label><label>Legal name<input value={companyEdit.legal_name} onChange={e=>setCompanyEdit({...companyEdit,legal_name:e.target.value})}/></label><label>Tax / registration number<input value={companyEdit.tax_number} onChange={e=>setCompanyEdit({...companyEdit,tax_number:e.target.value})}/></label><label>Country code<input maxLength={2} value={companyEdit.country_code} onChange={e=>setCompanyEdit({...companyEdit,country_code:e.target.value.toUpperCase()})}/></label><label>Base currency<select value={companyEdit.base_currency} onChange={e=>setCompanyEdit({...companyEdit,base_currency:e.target.value})}>{currencyOptions.map(v=><option key={v}>{v}</option>)}</select></label></div><button className="button button-gold" disabled={busy}>Save changes</button><button type="button" className="button button-light" onClick={()=>setEditingCompany(null)}>Cancel</button></form>}</div><div className="platform-record-actions"><span className={c.is_active?"record-state active":"record-state"}>{c.is_active?"Active":"Inactive"}</span><button type="button" className="button button-light" disabled={busy} onClick={()=>{setEditingCompany(c.id);setCompanyEdit({name:c.name,legal_name:c.legal_name??"",tax_number:c.tax_number??"",country_code:c.country_code??"",base_currency:c.base_currency});}}>Edit</button><button type="button" className="button button-light" disabled={busy} onClick={()=>void setCompanyActive(c)}>{c.is_active?"Deactivate":"Reactivate"}</button></div></article>)}{!companies.length&&<p className="empty-state">No company records found for this workspace.</p>}</div>
         </section>
         <section className="panel platform-panel"><div className="panel-heading"><div><h3>Operating branches</h3><p>{branches.length} branch records</p></div></div>
           <form className="platform-form" onSubmit={addBranch}><strong>Add branch</strong><div className="platform-form-grid">
@@ -126,7 +164,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
             <label>Branch name<input required value={branchDraft.name} onChange={e=>setBranchDraft({...branchDraft,name:e.target.value})} placeholder="Regional office"/></label>
             <label>Time zone<input value={branchDraft.timezone} onChange={e=>setBranchDraft({...branchDraft,timezone:e.target.value})} placeholder="Asia/Karachi"/></label>
           </div><button className="button button-gold" disabled={busy||!companies.length}><Plus size={14}/> Create branch</button></form>
-          <div className="platform-record-list">{branches.map(b=><article className="platform-record" key={b.id}><div><strong>{b.name}</strong><span>{b.code} · {companyName(b.company_id)}</span><small>{b.timezone??"Timezone not set"}</small></div><span className={b.is_active?"record-state active":"record-state"}>{b.is_active?"Active":"Inactive"}</span></article>)}{!branches.length&&<p className="empty-state">No branch records found for this workspace.</p>}</div>
+          <div className="platform-record-list">{branches.map(b=><article className="platform-record" key={b.id}><div><strong>{b.name}</strong><span>{b.code} · {companyName(b.company_id)}</span><small>{b.timezone??"Timezone not set"}</small>{editingBranch===b.id&&<form className="platform-form" onSubmit={saveBranch}><div className="platform-form-grid"><label>Branch name<input required value={branchEdit.name} onChange={e=>setBranchEdit({...branchEdit,name:e.target.value})}/></label><label>Time zone<input value={branchEdit.timezone} onChange={e=>setBranchEdit({...branchEdit,timezone:e.target.value})}/></label></div><button className="button button-gold" disabled={busy}>Save changes</button><button type="button" className="button button-light" onClick={()=>setEditingBranch(null)}>Cancel</button></form>}</div><div className="platform-record-actions"><span className={b.is_active?"record-state active":"record-state"}>{b.is_active?"Active":"Inactive"}</span><button type="button" className="button button-light" disabled={busy} onClick={()=>{setEditingBranch(b.id);setBranchEdit({name:b.name,timezone:b.timezone??"UTC"});}}>Edit</button><button type="button" className="button button-light" disabled={busy} onClick={()=>void setBranchActive(b)}>{b.is_active?"Deactivate":"Reactivate"}</button></div></article>)}{!branches.length&&<p className="empty-state">No branch records found for this workspace.</p>}</div>
         </section>
       </div>}
       {tab==="Departments"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Departments</h3><p>Organize teams and reporting structures by company.</p></div></div>
