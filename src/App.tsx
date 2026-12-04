@@ -45,6 +45,13 @@ const fallbackModules: ModuleItem[] = [
   {moduleKey:"reports",name:"Reports & Analytics",group:"Insights",detail:"Operational and financial reporting",icon:FileBarChart,status:"Optional",route:"Reports"}
 ];
 
+const moduleSubmenus: Record<string,string[]> = {
+  "Companies & branches":["Companies","Branches"], "People":["Employees","Attendance","Leave"], "Payroll":["Payroll runs","Salary structures","Payroll reports"],
+  "Finance":["Banking, Tax & Currency Masters","Journal Entry & Posting","Customer Receipts & Supplier Payments","Budgets and cost centres"],
+  "Sales & CRM":["Customers","Leads","Opportunities"], "Procurement":["Suppliers","Purchase requisitions","Purchase orders","Goods receipts"], "Inventory":["Items & warehouses","Stock movements","Stock balances"],
+  "Projects":["Projects","Tasks & milestones","BOQ & cost control"], "Assets & Maintenance":["Fixed assets","Maintenance"], "Quality & HSE":["Inspections","HSE incidents","Corrective actions","Risk assessments"],
+  "Module centre":["Module catalogue"], "Reports":["Reports & analytics"], "Access & security":["Users & roles","Permissions","Audit logs"], "Settings":["Organization settings"], "Approvals":["Approval requests"], "Documents":["Document register"], "Notifications":["Notifications"]
+};
 const nav = [
   { label: "Workspace", items: [{ name: "Overview", icon: LayoutDashboard }, { name: "My tasks", icon: CalendarDays }] },
   { label: "Business", items: [{ name: "Companies & branches", icon: Building2 }, { name: "People", icon: Users }, { name: "Payroll", icon: Calculator }, { name: "Finance", icon: Wallet }, { name: "Sales & CRM", icon: BriefcaseBusiness }, { name: "Procurement", icon: ShoppingCart }, { name: "Inventory", icon: Package }, { name: "Projects", icon: HardHat }, { name: "Assets & Maintenance", icon: Building2 }, { name: "Quality & HSE", icon: ShieldCheck }] },
@@ -60,6 +67,7 @@ function DashboardApp() {
   const [period, setPeriod] = useState("This month");
   const [financeSection, setFinanceSection] = useState("Banking, Tax & Currency Masters");
   const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
+  const [openModuleMenu, setOpenModuleMenu] = useState<string>("");
   useEffect(() => {
     let mounted = true;
     async function loadModuleCatalog() {
@@ -84,7 +92,7 @@ function DashboardApp() {
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <div className="brand"><div className="brand-mark"><Command size={22}/></div><div><strong>NEHEMIAH</strong><span>ENTERPRISE SYSTEM</span></div><button className="mobile-close" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       <div className="workspace-switch"><div className="workspace-icon">N</div><div><small>WORKSPACE</small><strong>{tenantName}</strong></div><ChevronDown size={15}/></div>
-      <div className="side-scroll">{nav.map(section => <div className="nav-section" key={section.label}><p>{section.label}</p>{section.items.map(item => <button key={item.name} className={active === item.name ? "nav-item active" : "nav-item"} onClick={() => select(item.name)}><item.icon size={17}/><span>{item.name}</span>{item.name === "My tasks" && <i className="nav-count">4</i>}</button>)}</div>)}</div>
+      <div className="side-scroll">{nav.map(section => <div className="nav-section" key={section.label}><p>{section.label}</p>{section.items.map(item => { const children=moduleSubmenus[item.name]; const expanded=openModuleMenu===item.name; return <div key={item.name} className="nav-module-group"><button className={active===item.name?"nav-item active":"nav-item"} aria-expanded={children?expanded:undefined} onClick={()=>children?setOpenModuleMenu(expanded?"":item.name):select(item.name)}><item.icon size={17}/><span>{item.name}</span>{item.name==="My tasks"&&<i className="nav-count">4</i>}{children&&<ChevronDown size={15} style={{marginLeft:"auto",transform:expanded?"rotate(180deg)":"none",transition:"transform .15s"}}/>}</button>{children&&expanded&&<div className="nav-submenu">{children.map(child=><button key={child} className="nav-subitem" onClick={()=>{if(item.name==="Finance")setFinanceSection(child);select(item.name);setOpenModuleMenu(item.name);}}><ChevronRight size={13}/><span>{child}</span></button>)}</div>}</div>; })}</div>)}</div>
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><LifeBuoy size={17}/></div><strong>Need a hand?</strong><span>Visit the help centre for guidance.</span><button onClick={() => select("Help centre")}>Open help centre <ArrowUpRight size={13}/></button></div><div className="user-profile"><div className="avatar">RH</div><div><strong>Workspace Admin</strong><span>System administrator</span></div><ChevronDown size={15}/></div></div>
     </aside>
     {menuOpen && <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Close menu"/>}
