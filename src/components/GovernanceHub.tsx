@@ -21,13 +21,14 @@ export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|
   const {data:{user}}=await supabase.auth.getUser();
   const [co,br,ap,ac,docs,notes]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
-   supabase.from("approval_requests").select("id,company_id,module_key,record_table,record_id,requested_by,requested_at,status,current_step,payload").eq("tenant_id",tenantId).order("requested_at",{ascending:false}),
+   supabase.from("branches").select("id,name,company_id").eq("tenant_id",tenantId).order("name"),
+   supabase.from("approval_requests").select("id,company_id,branch_id,module_key,record_table,record_id,requested_by,requested_at,status,current_step,payload").eq("tenant_id",tenantId).order("requested_at",{ascending:false}),
    supabase.from("approval_actions").select("id,approval_request_id,step_no,action,action_by,comments,acted_at").eq("tenant_id",tenantId).order("acted_at",{ascending:false}),
    supabase.from("document_register").select("id,company_id,document_no,title,document_type,revision,storage_path,classification,status,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
    supabase.from("notifications").select("id,title,body,notification_type,read_at,action_url,created_at").eq("tenant_id",tenantId).eq("user_id",user?.id??"").order("created_at",{ascending:false}).limit(100)
   ]);
-  const failed=[co,ap,ac,docs,notes].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setApprovals(ap.data??[]);setActions(ac.data??[]);setDocuments(docs.data??[]);setNotifications(notes.data??[]);setLoading(false);
+  const failed=[co,br,ap,ac,docs,notes].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setBranches(br.data??[]);setApprovals(ap.data??[]);setActions(ac.data??[]);setDocuments(docs.data??[]);setNotifications(notes.data??[]);setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
  async function createRequest(e:FormEvent<HTMLFormElement>){
