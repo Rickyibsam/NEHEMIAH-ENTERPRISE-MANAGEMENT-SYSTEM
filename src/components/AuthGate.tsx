@@ -10,6 +10,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [tenants,setTenants]=useState<TenantOption[]>([]);
   const [selectedTenant,setSelectedTenant]=useState("");
   const [loading,setLoading]=useState(true);
+  const [authInitError,setAuthInitError]=useState("");
+  const [initAttempt,setInitAttempt]=useState(0);
   const [busy,setBusy]=useState(false);
   const [mode,setMode]=useState<"login"|"signup">("login");
   const [message,setMessage]=useState("");
@@ -21,10 +23,30 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(()=>{
     if(!supabase){setLoading(false);return;}
-    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));
-    return ()=>subscription.unsubscribe();
-  },[]);
+    let alive=true;
+    setLoading(true);
+    setAuthInitError("");
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{
+      if(!alive)return;
+      setSession(next);
+      setLoading(false);
+      setAuthInitError("");
+    });
+    let timeout: ReturnType<typeof setTimeout>;
+    Promise.race([
+      supabase.auth.getSession(),
+      new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(new Error("The secure connection is taking too long. Check your internet connection and retry.")),10000);})
+    ]).then(({data}:any)=>{
+      if(!alive)return;
+      setSession(data.session);
+      setLoading(false);
+    }).catch((err:unknown)=>{
+      if(!alive)return;
+      setAuthInitError(err instanceof Error?err.message:"Unable to connect to the authentication service.");
+      setLoading(false);
+    }).finally(()=>clearTimeout(timeout));
+    return ()=>{alive=false;clearTimeout(timeout);subscription.unsubscribe();};
+  },[initAttempt]);
 
   useEffect(()=>{
     if(!supabase||!session){setTenants([]);setSelectedTenant("");return;}
@@ -41,7 +63,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   },[session]);
 
   if(!supabase) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><h1>Database connection required</h1><p>Set the Supabase project URL and publishable key in the Cloudflare build environment, then rebuild the application.</p></section></main>;
-  if(loading) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><p>Loading secure workspace…</p></section></main>;
+  if(loading) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><p>Loading secure workspace…</p><p className="auth-muted">Connecting to your secure account.</p></section></main>;
+  if(authInitError) return <main className="auth-shell"><section className="auth-card"><div className="auth-brand">NEHEMIAH <span>ERP</span></div><h1>Connection problem</h1><p>We could not verify your saved login session.</p><p className="auth-error">{authInitError}</p><button className="button button-gold" onClick={()=>setInitAttempt(value=>value+1)}>Retry connection</button><button className="auth-switch" onClick={()=>{void supabase!.auth.signOut();setSession(null);setAuthInitError("");}}>Return to sign in</button></section></main>;
 
   async function submitAuth(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setError("");setMessage("");
