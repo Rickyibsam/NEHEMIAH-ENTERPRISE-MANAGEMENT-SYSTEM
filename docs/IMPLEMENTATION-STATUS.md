@@ -71,6 +71,12 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Catalog SQL checks do not replace runtime tests with separate tenant/company/branch identities. Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
 
 
+## Approval workflow hardening (in progress)
+- Approval requests now support tenant-wide, company-wide and branch-specific scope. Branch assignment is validated against the selected tenant and company by the shared integrity trigger.
+- Approval request and action access uses the matching tenant/company/branch permission helper.
+- The decision RPC prevents a requester from approving or rejecting their own request and retains transactional action logging.
+- The governance workspace adds optional branch selection and displays branch scope. Configurable multi-step approval rules and role-based step routing remain follow-up work.
+
 ## Quality & HSE controls — implementation batch
 - Added a company/optional-branch scoped enterprise register for inspections, HSE incidents, corrective actions and risk assessments.
 - Database policies use quality permissions and the company/branch authorization helpers; composite foreign keys prevent cross-tenant or cross-company branch assignment.
