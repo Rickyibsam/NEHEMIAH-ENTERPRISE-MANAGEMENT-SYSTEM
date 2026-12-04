@@ -57,6 +57,9 @@ A module is complete only after all of the following exist and pass:
 Standards are applied by domain and jurisdiction rather than claimed as blanket certification. Construction workflows should map relevant controls from ISO 21502, ISO 19650, FIDIC contract forms (only where contractually selected), ISO 9001 and ISO 45001. Finance, payroll, tax, privacy and statutory reports require jurisdiction-specific configuration and review.
 
 ## Company and branch authorization hardening (in progress)
+- Added a generic database guard for company-scoped records: a company must belong to the row tenant, and a branch must belong to the same tenant and company. The guard is attached to all current company-scoped business tables and validates writes without changing existing records.
+- Tightened tenant-wide read fallbacks on company-scoped business tables: tenant-wide rows now require the relevant module read permission instead of membership alone. Company and branch scoped reads continue to use their exact permission helpers.
+- Pre-migration production data audit found no company/tenant mismatches or branch/tenant/company mismatches. The migration was exercised in a transaction, including valid scope and invalid company/branch rejection tests, then rolled back; no production schema changes were left by the test.
 - The original tenant permission helper did not compare assigned `user_roles.company_id` or `user_roles.branch_id` to target rows.
 - Finance core RLS is now company/branch-aware in production.
 - Procurement and sales records are now company-scoped in production, and warehouse/stock balance/stock movement access inherits warehouse company/branch assignment. The migration and catalog regression check were applied and passed.
