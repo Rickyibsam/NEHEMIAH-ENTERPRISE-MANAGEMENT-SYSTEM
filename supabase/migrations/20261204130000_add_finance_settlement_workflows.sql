@@ -46,8 +46,8 @@ using (
   or
   (branch_id is null and private.has_company_permission(tenant_id, company_id, 'finance.read'))
 );
+revoke all on public.finance_settlements from anon, authenticated;
 grant select on public.finance_settlements to authenticated;
-revoke insert, update, delete, truncate on public.finance_settlements from anon, authenticated;
 
 drop trigger if exists finance_settlements_scope_guard on public.finance_settlements;
 create trigger finance_settlements_scope_guard
