@@ -3,7 +3,8 @@ import {Bell,CheckCheck,FileText,Plus,RefreshCw,ShieldCheck} from "lucide-react"
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 
-type Company={id:string;name:string};\ntype Branch={id:string;name:string;company_id:string};
+type Company={id:string;name:string};
+type Branch={id:string;name:string;company_id:string};
 type Approval={id:string;company_id:string|null;branch_id:string|null;module_key:string;record_table:string;record_id:string;requested_by:string|null;requested_at:string;status:string;current_step:number;payload:Record<string,unknown>};
 type Action={id:string;approval_request_id:string;step_no:number;action:string;action_by:string|null;comments:string|null;acted_at:string};
 type Document={id:string;company_id:string|null;document_no:string;title:string;document_type:string|null;revision:string;storage_path:string|null;classification:string;status:string;created_at:string};
@@ -65,7 +66,8 @@ export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|
   if(!supabase)return;setBusy(true);const {error:updateError}=await supabase.from("notifications").update({read_at:new Date().toISOString()}).eq("id",row.id).eq("tenant_id",tenantId);
   if(updateError)setError(updateError.message);else await load();setBusy(false);
  }
- const companyName=(id:string|null)=>id?companies.find(c=>c.id===id)?.name??"Company":"Tenant-wide";\n const branchName=(id:string|null)=>id?branches.find(b=>b.id===id)?.name??"Branch":"";
+ const companyName=(id:string|null)=>id?companies.find(c=>c.id===id)?.name??"Company":"Tenant-wide";
+ const branchName=(id:string|null)=>id?branches.find(b=>b.id===id)?.name??"Branch":"";
  const pending=approvals.filter(a=>["pending","submitted","in_review"].includes(a.status));
  const unread=notifications.filter(n=>!n.read_at).length;
  return <section className="platform-workspace">
