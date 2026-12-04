@@ -100,6 +100,8 @@ declare
   v_bank_gl_type text;
   v_control_company uuid;
   v_control_type text;
+  v_control_is_control boolean;
+  v_document_status text;
   v_journal_id uuid;
   v_settlement_id uuid;
   v_settlement_no text;
@@ -120,8 +122,8 @@ begin
   end if;
 
   if p_settlement_type = 'customer_receipt' then
-    select i.tenant_id,i.company_id,i.currency,i.balance_due,i.total
-      into v_tenant_id,v_company_id,v_currency,v_balance,v_total
+    select i.tenant_id,i.company_id,i.currency,i.balance_due,i.total,i.status
+      into v_tenant_id,v_company_id,v_currency,v_balance,v_total,v_document_status
     from public.sales_invoices i
     where i.id = p_document_id
     for update;
@@ -129,8 +131,8 @@ begin
     v_required_control_type := 'asset';
     if not found then raise exception 'Sales invoice not found'; end if;
   else
-    select b.tenant_id,b.company_id,b.currency,b.balance_due,b.total
-      into v_tenant_id,v_company_id,v_currency,v_balance,v_total
+    select b.tenant_id,b.company_id,b.currency,b.balance_due,b.total,b.status
+      into v_tenant_id,v_company_id,v_currency,v_balance,v_total,v_document_status
     from public.supplier_bills b
     where b.id = p_document_id
     for update;
@@ -148,6 +150,9 @@ begin
   end if;
 
   if v_company_id is null then raise exception 'A company-scoped invoice or bill is required'; end if;
+  if lower(v_document_status) in ('draft','cancelled','canceled','void','rejected') then
+    raise exception 'Only issued or approved documents can be settled';
+  end if;
   if p_amount > v_balance then raise exception 'Settlement amount exceeds the outstanding balance'; end if;
   if p_branch_id is not null then
     if not private.has_branch_permission(v_tenant_id,v_company_id,p_branch_id,'finance.create')
@@ -189,11 +194,11 @@ begin
     raise exception 'Bank ledger account belongs to another company';
   end if;
 
-  select a.account_type,a.company_id into v_control_type,v_control_company
+  select a.account_type,a.company_id,a.is_control into v_control_type,v_control_company,v_control_is_control
   from public.accounts a
   where a.id=p_control_account_id and a.tenant_id=v_tenant_id and a.is_active;
-  if not found or v_control_type <> v_required_control_type then
-    raise exception 'Select an active % control ledger account',v_required_control_type;
+  if not found or not v_control_is_control or v_control_type <> v_required_control_type then
+    raise exception 'Select an active control ledger account of type %',v_required_control_type;
   end if;
   if v_control_company is not null and v_control_company is distinct from v_company_id then
     raise exception 'Control ledger account belongs to another company';
