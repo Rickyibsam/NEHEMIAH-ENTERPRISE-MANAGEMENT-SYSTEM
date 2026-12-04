@@ -58,6 +58,7 @@ function DashboardApp() {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [period, setPeriod] = useState("This month");
+  const [financeSection, setFinanceSection] = useState("Banking, Tax & Currency Masters");
   useEffect(() => {
     let mounted = true;
     async function loadModuleCatalog() {
@@ -101,7 +102,25 @@ function DashboardApp() {
             <section className="panel activity-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Latest updates from your workspace</p></div><button className="text-button" onClick={() => select("Activity log")}>View all <ArrowUpRight size={14}/></button></div><div className="activity-list"><p className="empty-state">Live activity feed will appear here after business workflows are connected to the database. No sample transactions are shown.</p></div></section></div>
           <div className="section-heading"><div><h2>Enterprise modules</h2><p>Your connected business capabilities</p></div><button className="text-button" onClick={() => select("Module centre")}>Explore all modules <ArrowUpRight size={14}/></button></div>
           <div className="module-grid">{modules.slice(0,4).map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.route)}/>)}</div>
-        </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : ["Finance","Finance & Accounting"].includes(active) ? <><FinanceFoundation /><FinanceMasterData /><FinanceTransactions /><FinanceSettlements /><BudgetControl /></> : active === "Procurement" ? <><SupplyChainFoundation initialTab="Procurement" /><ProcurementTransactions /></> : active === "Inventory" ? <SupplyChainFoundation initialTab="Inventory" /> : active === "Projects" ? <><ProjectWorkspace /><ProjectControls /></> : active === "People" ? <PeopleHR /> : active === "Payroll" ? <PayrollManagement /> : active === "Sales & CRM" ? <SalesCRM /> : active === "Assets & Maintenance" ? <AssetsMaintenance /> : active === "Quality & HSE" ? <QualityHSE /> : ["Reports","Reports & Analytics"].includes(active) ? <ReportsAnalytics /> : ["Approvals","Documents","Notifications"].includes(active) ? <GovernanceHub initialTab={active==="Documents"?"Documents":active==="Notifications"?"Notifications":"Approvals"} /> : ["Companies & branches","Access & security","Settings"].includes(active) ? <PlatformCore key={active} initialTab={active === "Settings" ? "Module activation" : active === "Access & security" ? "Roles & permissions" : "Companies & branches"} /> : <section className="panel placeholder-panel"><div className="placeholder-icon"><Sparkles size={24}/></div><h2>{active}</h2><p>This workspace area is part of the modular NEHEMIAH ERP foundation. Its business workflows will be connected as the module is implemented.</p><span className="preview-label">FOUNDATION PREVIEW</span></section>}
+        </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : ["Finance","Finance & Accounting"].includes(active) ? <>
+          <section className="panel platform-panel" style={{marginBottom:18}}>
+            <div className="panel-heading"><div><h2>Finance & Accounting</h2><p>Select a finance workspace to open only that section.</p></div></div>
+            <div className="platform-form-grid">
+              <label htmlFor="finance-section-filter">Finance workspace
+                <select id="finance-section-filter" value={financeSection} onChange={e=>setFinanceSection(e.target.value)}>
+                  <option>Banking, Tax & Currency Masters</option>
+                  <option>Journal Entry & Posting</option>
+                  <option>Customer Receipts & Supplier Payments</option>
+                  <option>Budgets and cost centres</option>
+                </select>
+              </label>
+            </div>
+          </section>
+          {financeSection==="Banking, Tax & Currency Masters" ? <FinanceMasterData /> :
+           financeSection==="Journal Entry & Posting" ? <><FinanceFoundation /><FinanceTransactions /></> :
+           financeSection==="Customer Receipts & Supplier Payments" ? <FinanceSettlements /> :
+           <BudgetControl />}
+        </> : active === "Procurement" ? <><SupplyChainFoundation initialTab="Procurement" /><ProcurementTransactions /></> : active === "Inventory" ? <SupplyChainFoundation initialTab="Inventory" /> : active === "Projects" ? <><ProjectWorkspace /><ProjectControls /></> : active === "People" ? <PeopleHR /> : active === "Payroll" ? <PayrollManagement /> : active === "Sales & CRM" ? <SalesCRM /> : active === "Assets & Maintenance" ? <AssetsMaintenance /> : active === "Quality & HSE" ? <QualityHSE /> : ["Reports","Reports & Analytics"].includes(active) ? <ReportsAnalytics /> : ["Approvals","Documents","Notifications"].includes(active) ? <GovernanceHub initialTab={active==="Documents"?"Documents":active==="Notifications"?"Notifications":"Approvals"} /> : ["Companies & branches","Access & security","Settings"].includes(active) ? <PlatformCore key={active} initialTab={active === "Settings" ? "Module activation" : active === "Access & security" ? "Roles & permissions" : "Companies & branches"} /> : <section className="panel placeholder-panel"><div className="placeholder-icon"><Sparkles size={24}/></div><h2>{active}</h2><p>This workspace area is part of the modular NEHEMIAH ERP foundation. Its business workflows will be connected as the module is implemented.</p><span className="preview-label">FOUNDATION PREVIEW</span></section>}
         <footer className="footer"><span>© 2026 NEHEMIAH ERP</span><span>A NOSHAAB TECH Product</span><span><Globe2 size={13}/> Enterprise workspace</span></footer>
       </div>
     </main>
