@@ -44,7 +44,7 @@ export function FinanceFoundation(){
       tenant_id:tenantId,company_id:accountDraft.company_id||null,
       account_code:accountDraft.account_code.trim().toUpperCase(),name:accountDraft.name.trim(),
       account_type:accountDraft.account_type,is_control:accountDraft.is_control,parent_id:accountDraft.parent_id||null,
-      currency:accountDraft.currency.trim().toUpperCase()||null,is_control:false,is_active:true
+      currency:accountDraft.currency.trim().toUpperCase()||null,is_active:true
     });
     if(insertError)setError(insertError.message);
     else{setAccountDraft({company_id:"",account_code:"",name:"",account_type:"asset",is_control:false,parent_id:"",currency:""});setNotice("General ledger account created.");await load();}
