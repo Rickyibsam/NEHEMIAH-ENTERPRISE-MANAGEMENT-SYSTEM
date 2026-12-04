@@ -66,7 +66,6 @@ function DashboardApp() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [period, setPeriod] = useState("This month");
   const [financeSection, setFinanceSection] = useState("Banking, Tax & Currency Masters");
-  const [financeMenuOpen, setFinanceMenuOpen] = useState(false);
   const [openModuleMenu, setOpenModuleMenu] = useState<string>("");
   useEffect(() => {
     let mounted = true;
@@ -112,21 +111,6 @@ function DashboardApp() {
           <div className="section-heading"><div><h2>Enterprise modules</h2><p>Your connected business capabilities</p></div><button className="text-button" onClick={() => select("Module centre")}>Explore all modules <ArrowUpRight size={14}/></button></div>
           <div className="module-grid">{modules.slice(0,4).map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.route)}/>)}</div>
         </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : ["Finance","Finance & Accounting"].includes(active) ? <>
-          <div style={{position:"relative",display:"inline-block",marginBottom:18}}>
-            <button type="button" className="module-nav-trigger" aria-expanded={financeMenuOpen} aria-haspopup="menu" onClick={()=>setFinanceMenuOpen(value=>!value)} style={{display:"inline-flex",alignItems:"center",gap:10,padding:"12px 18px",borderRadius:6,border:"1px solid var(--gold)",background:"var(--surface)",color:"var(--ink)",fontWeight:700,cursor:"pointer"}}>
-              <Wallet size={18}/> Finance <ChevronDown size={16}/>
-            </button>
-            {financeMenuOpen && <div role="menu" aria-label="Finance modules" style={{position:"absolute",zIndex:30,top:"calc(100% + 5px)",left:0,minWidth:270,background:"var(--surface)",border:"1px solid var(--border)",borderRadius:6,boxShadow:"0 8px 24px rgba(0,0,0,.16)",padding:5}}>
-              {[
-                {name:"Banking, Tax & Currency Masters",icon:Building2},
-                {name:"Journal Entry & Posting",icon:Calculator},
-                {name:"Customer Receipts & Supplier Payments",icon:CreditCard},
-                {name:"Budgets and cost centres",icon:FileBarChart}
-              ].map(item=>{const Icon=item.icon;return <button key={item.name} type="button" role="menuitem" onClick={()=>{setFinanceSection(item.name);setFinanceMenuOpen(false);}} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"11px 10px",border:0,borderRadius:4,background:financeSection===item.name?"var(--app-bg)":"transparent",color:"var(--ink)",textAlign:"left",cursor:"pointer",fontSize:14}}>
-                <Icon size={17}/><span style={{flex:1}}>{item.name}</span><ChevronRight size={15}/>
-              </button>})}
-            </div>}
-          </div>
           {financeSection==="Banking, Tax & Currency Masters" ? <FinanceMasterData /> :
            financeSection==="Journal Entry & Posting" ? <><FinanceFoundation /><FinanceTransactions /></> :
            financeSection==="Customer Receipts & Supplier Payments" ? <FinanceSettlements /> :
