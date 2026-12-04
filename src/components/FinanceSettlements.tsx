@@ -42,7 +42,6 @@ export function FinanceSettlements(){
  const scopedControls=accounts.filter(a=>a.account_type===controlType&&(!a.company_id||a.company_id===draft.company_id));
  const scopedBranches=branches.filter(b=>b.company_id===draft.company_id);
  const money=(n:number,c:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c||"USD",maximumFractionDigits:2}).format(Number(n||0));
- const customerName=(id:string)=>invoices.find(i=>i.customer_id===id)?.customer_id===id?id:"";
  const documentNumber=(s:Settlement)=>s.settlement_type==="customer_receipt"?invoices.find(i=>i.id===s.sales_invoice_id)?.invoice_no??"Invoice":bills.find(b=>b.id===s.supplier_bill_id)?.bill_no??"Bill";
  const bankName=(id:string)=>banks.find(b=>b.id===id)?.name??"Bank account";
  const companyName=(id:string)=>companies.find(c=>c.id===id)?.name??"Company";
