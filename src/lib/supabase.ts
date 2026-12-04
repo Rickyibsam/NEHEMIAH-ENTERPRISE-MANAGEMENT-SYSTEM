@@ -1,10 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 
-// These are public browser credentials (publishable key), protected by Supabase RLS.
-// Build-time variables may override them, but the app remains connected when a
-// hosting provider omits Vite build variables from its build environment.
-const supabaseUrl =
-  import.meta.env.VITE_SUPABASE_URL || "https://qfrewglffsngskeyshnh.supabase.co";
+// In production, send Supabase traffic through this site's Cloudflare Worker.
+// This keeps authentication and database requests on the same origin as the
+// app, avoiding direct browser connections to *.supabase.co.
+const supabaseUrl = import.meta.env.PROD
+  ? `${window.location.origin}/supabase`
+  : import.meta.env.VITE_SUPABASE_URL ||
+    "https://qfrewglffsngskeyshnh.supabase.co";
+
 const supabasePublishableKey =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   "sb_publishable_H7ou3Zg-l0N5sBVQ21WURQ_5swjbleg";
