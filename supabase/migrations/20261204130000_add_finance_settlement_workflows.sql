@@ -119,19 +119,6 @@ begin
     raise exception 'Settlement date and idempotency key are required';
   end if;
 
-  select * into v_existing
-  from public.finance_settlements
-  where tenant_id = (
-    select ur.tenant_id from public.user_roles ur
-    where ur.user_id = actor and ur.is_active
-    order by ur.created_at desc limit 1
-  )
-    and idempotency_key = p_idempotency_key;
-  if found then
-    return jsonb_build_object('success',true,'duplicate',true,'settlement_id',v_existing.id,
-      'settlement_no',v_existing.settlement_no,'journal_entry_id',v_existing.journal_entry_id);
-  end if;
-
   if p_settlement_type = 'customer_receipt' then
     select i.tenant_id,i.company_id,i.currency,i.balance_due,i.total
       into v_tenant_id,v_company_id,v_currency,v_balance,v_total
@@ -150,6 +137,14 @@ begin
     v_permission_module := 'procurement.update';
     v_required_control_type := 'liability';
     if not found then raise exception 'Supplier bill not found'; end if;
+  end if;
+
+  select * into v_existing
+  from public.finance_settlements
+  where tenant_id = v_tenant_id and idempotency_key = p_idempotency_key;
+  if found then
+    return jsonb_build_object('success',true,'duplicate',true,'settlement_id',v_existing.id,
+      'settlement_no',v_existing.settlement_no,'journal_entry_id',v_existing.journal_entry_id);
   end if;
 
   if v_company_id is null then raise exception 'A company-scoped invoice or bill is required'; end if;
@@ -176,7 +171,7 @@ begin
   from public.bank_accounts ba
   where ba.id=p_bank_account_id and ba.tenant_id=v_tenant_id;
   if not found or v_bank_gl is null then
-    raise exception 'Select an active bank account linked to a General Ledger cash account';
+    raise exception 'Select a bank account linked to a General Ledger cash account';
   end if;
   if v_bank_company is not null and v_bank_company is distinct from v_company_id then
     raise exception 'Bank account belongs to another company';
