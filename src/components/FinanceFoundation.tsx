@@ -78,7 +78,7 @@ export function FinanceFoundation(){
   const parentName=(id:string|null)=>id?accounts.find(a=>a.id===id)?.name??"Unknown parent":"—";
 
   return <section className="finance-foundation">
-    <div className="platform-hero"><div><div className="project-kicker"><Wallet size={14}/> FINANCE · GENERAL LEDGER FOUNDATION</div><h2>Finance & Accounting</h2><p>Maintain the chart of accounts and fiscal calendar. Ledger posting and statutory reporting remain locked until balanced journal posting and period-close controls are implemented.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+    <div className="platform-hero"><div><div className="project-kicker"><Wallet size={14}/> FINANCE · GENERAL LEDGER FOUNDATION</div><h2>Finance & Accounting</h2><p>Maintain the chart of accounts and fiscal calendar alongside the general ledger, budget controls, customer receipts and supplier payments.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
     {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
     <div className="finance-summary"><div><span>General ledger accounts</span><strong>{accounts.length}</strong></div><div><span>Active accounts</span><strong>{accounts.filter(a=>a.is_active).length}</strong></div><div><span>Fiscal periods</span><strong>{periods.length}</strong></div><div><span>Open periods</span><strong>{periods.filter(p=>p.status==="open").length}</strong></div></div>
     <div className="finance-columns">
@@ -106,7 +106,7 @@ export function FinanceFoundation(){
         <div className="platform-record-list">{periods.map(p=><article className="platform-record" key={p.id}><div><strong>{p.name}</strong><span>{p.start_date} → {p.end_date}</span><small>{companyName(p.company_id)}</small></div><span className={"record-state "+(p.status==="open"?"active":"")}>{p.status}</span></article>)}{!periods.length&&<p className="empty-state">No fiscal periods configured yet.</p>}</div>
       </section>
     </div>
-    <p className="platform-footnote">This foundation does not post financial transactions. Balanced journal entry posting, approval, bank reconciliation, accounts payable/receivable, tax and financial statements will be enabled only after their server-side validation and audit controls are in place.</p>
+    <p className="platform-footnote">Manual balanced journal posting and budget controls are available in their dedicated workspaces. Customer receipts and supplier payments are handled in the settlement register with atomic journal posting. Bank statement reconciliation, tax workflows and financial statements remain follow-up work.</p>
     {loading&&<p className="platform-footnote">Loading financial master data…</p>}
   </section>;
 }
