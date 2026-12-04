@@ -76,6 +76,7 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Approval request and action access uses the matching tenant/company/branch permission helper.
 - The decision RPC prevents a requester from approving or rejecting their own request and retains transactional action logging.
 - The governance workspace adds optional branch selection and displays branch scope. Configurable multi-step approval rules and role-based step routing remain follow-up work.
+- Approval action history is now append-only: authenticated users cannot insert, update, delete or truncate decision history directly; only the permission-checked decision RPC writes new actions. A transaction test confirmed updates and deletes are rejected.
 
 ## Quality & HSE controls — implementation batch
 - Added a company/optional-branch scoped enterprise register for inspections, HSE incidents, corrective actions and risk assessments.
