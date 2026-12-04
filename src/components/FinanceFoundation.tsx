@@ -13,7 +13,7 @@ export function FinanceFoundation(){
   const [companies,setCompanies]=useState<Company[]>([]);
   const [accounts,setAccounts]=useState<Account[]>([]);
   const [periods,setPeriods]=useState<Period[]>([]);
-  const [accountDraft,setAccountDraft]=useState({company_id:"",account_code:"",name:"",account_type:"asset" as Account["account_type"],parent_id:"",currency:""});
+  const [accountDraft,setAccountDraft]=useState({company_id:"",account_code:"",name:"",account_type:"asset" as Account["account_type"],is_control:false,parent_id:"",currency:""});
   const [periodDraft,setPeriodDraft]=useState({company_id:"",name:"",start_date:"",end_date:""});
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
@@ -43,11 +43,11 @@ export function FinanceFoundation(){
     const {error:insertError}=await supabase.from("accounts").insert({
       tenant_id:tenantId,company_id:accountDraft.company_id||null,
       account_code:accountDraft.account_code.trim().toUpperCase(),name:accountDraft.name.trim(),
-      account_type:accountDraft.account_type,parent_id:accountDraft.parent_id||null,
+      account_type:accountDraft.account_type,is_control:accountDraft.is_control,parent_id:accountDraft.parent_id||null,
       currency:accountDraft.currency.trim().toUpperCase()||null,is_control:false,is_active:true
     });
     if(insertError)setError(insertError.message);
-    else{setAccountDraft({company_id:"",account_code:"",name:"",account_type:"asset",parent_id:"",currency:""});setNotice("General ledger account created.");await load();}
+    else{setAccountDraft({company_id:"",account_code:"",name:"",account_type:"asset",is_control:false,parent_id:"",currency:""});setNotice("General ledger account created.");await load();}
     setBusy(false);
   }
 
@@ -88,6 +88,7 @@ export function FinanceFoundation(){
           <label>Account code<input required maxLength={30} value={accountDraft.account_code} onChange={e=>setAccountDraft({...accountDraft,account_code:e.target.value})} placeholder="1000"/></label>
           <label>Account name<input required minLength={2} value={accountDraft.name} onChange={e=>setAccountDraft({...accountDraft,name:e.target.value})} placeholder="Cash and cash equivalents"/></label>
           <label>Account type<select value={accountDraft.account_type} onChange={e=>setAccountDraft({...accountDraft,account_type:e.target.value as Account["account_type"]})}>{accountTypes.map(t=><option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)}</option>)}</select></label>
+          <label className="checkbox-field"><span>Control account</span><input type="checkbox" checked={accountDraft.is_control} onChange={e=>setAccountDraft({...accountDraft,is_control:e.target.checked})}/></label>
           <label>Parent account<select value={accountDraft.parent_id} onChange={e=>setAccountDraft({...accountDraft,parent_id:e.target.value})}><option value="">No parent (top level)</option>{accounts.filter(a=>a.is_active&&(!accountDraft.company_id||!a.company_id||a.company_id===accountDraft.company_id)).map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>
           <label>Currency (optional)<input maxLength={3} value={accountDraft.currency} onChange={e=>setAccountDraft({...accountDraft,currency:e.target.value.toUpperCase()})} placeholder="PKR"/></label>
         </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Create account</button></form>
