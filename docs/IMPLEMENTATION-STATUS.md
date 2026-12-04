@@ -71,6 +71,12 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Catalog SQL checks do not replace runtime tests with separate tenant/company/branch identities. Do not mark platform security complete until cross-tenant, cross-company and cross-branch runtime tests pass for every domain.
 
 
+## Finance settlement workflows (in progress)
+- Added a company/branch-scoped settlement register for customer receipts against sales invoices and supplier payments against supplier bills.
+- Each settlement validates document outstanding balance, matching currency, company ownership, linked bank GL account, receivables/payables control account, company/branch permissions and the open fiscal period.
+- Settlement, document balance update and balanced General Ledger journal posting execute in one database transaction; idempotency keys prevent duplicate submissions.
+- Posted settlement records are append-only and read-scoped by company/branch. Corrections require a reversal workflow. Bank statement import/matching and reconciliation remain follow-up work.
+
 ## Approval workflow hardening (in progress)
 - Approval requests now support tenant-wide, company-wide and branch-specific scope. Branch assignment is validated against the selected tenant and company by the shared integrity trigger.
 - Approval request and action access uses the matching tenant/company/branch permission helper.
