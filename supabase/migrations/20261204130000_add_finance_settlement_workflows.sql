@@ -98,8 +98,10 @@ declare
   v_bank_company uuid;
   v_bank_gl uuid;
   v_bank_gl_type text;
+  v_bank_gl_currency character(3);
   v_control_company uuid;
   v_control_type text;
+  v_control_currency character(3);
   v_control_is_control boolean;
   v_document_status text;
   v_journal_id uuid;
@@ -141,14 +143,6 @@ begin
     if not found then raise exception 'Supplier bill not found'; end if;
   end if;
 
-  select * into v_existing
-  from public.finance_settlements
-  where tenant_id = v_tenant_id and idempotency_key = p_idempotency_key;
-  if found then
-    return jsonb_build_object('success',true,'duplicate',true,'settlement_id',v_existing.id,
-      'settlement_no',v_existing.settlement_no,'journal_entry_id',v_existing.journal_entry_id);
-  end if;
-
   if v_company_id is null then raise exception 'A company-scoped invoice or bill is required'; end if;
   if lower(v_document_status) in ('draft','cancelled','canceled','void','rejected') then
     raise exception 'Only issued or approved documents can be settled';
@@ -171,6 +165,14 @@ begin
     end if;
   end if;
 
+  select * into v_existing
+  from public.finance_settlements
+  where tenant_id = v_tenant_id and idempotency_key = p_idempotency_key;
+  if found then
+    return jsonb_build_object('success',true,'duplicate',true,'settlement_id',v_existing.id,
+      'settlement_no',v_existing.settlement_no,'journal_entry_id',v_existing.journal_entry_id);
+  end if;
+
   select ba.currency,ba.company_id,ba.account_id
     into v_bank_currency,v_bank_company,v_bank_gl
   from public.bank_accounts ba
@@ -185,20 +187,26 @@ begin
     raise exception 'Bank account and document currencies must match';
   end if;
 
-  select a.account_type,a.company_id into v_bank_gl_type,v_control_company
+  select a.account_type,a.company_id,a.currency into v_bank_gl_type,v_control_company,v_bank_gl_currency
   from public.accounts a where a.id=v_bank_gl and a.tenant_id=v_tenant_id and a.is_active;
   if not found or v_bank_gl_type <> 'asset' then
     raise exception 'Bank account must link to an active asset ledger account';
+  end if;
+  if v_bank_gl_currency is not null and v_bank_gl_currency is distinct from v_currency then
+    raise exception 'Bank ledger account currency must match the document currency';
   end if;
   if v_control_company is not null and v_control_company is distinct from v_company_id then
     raise exception 'Bank ledger account belongs to another company';
   end if;
 
-  select a.account_type,a.company_id,a.is_control into v_control_type,v_control_company,v_control_is_control
+  select a.account_type,a.company_id,a.is_control,a.currency into v_control_type,v_control_company,v_control_is_control,v_control_currency
   from public.accounts a
   where a.id=p_control_account_id and a.tenant_id=v_tenant_id and a.is_active;
   if not found or not v_control_is_control or v_control_type <> v_required_control_type then
     raise exception 'Select an active control ledger account of type %',v_required_control_type;
+  end if;
+  if v_control_currency is not null and v_control_currency is distinct from v_currency then
+    raise exception 'Control ledger account currency must match the document currency';
   end if;
   if v_control_company is not null and v_control_company is distinct from v_company_id then
     raise exception 'Control ledger account belongs to another company';
@@ -257,7 +265,7 @@ end;
 $function$;
 
 revoke all on function public.record_finance_settlement(text,uuid,uuid,uuid,numeric,date,uuid,uuid,text,text) from public, anon;
-grant execute on function public.record_finance_settlement(text,uuid,uuid,uuid,numeric,date,uuid,uuid,text,text) to authenticated, service_role;
+grant execute on function public.record_finance_settlement(text,uuid,uuid,uuid,numeric,date,uuid,uuid,text,text) to authenticated;
 
 comment on table public.finance_settlements is
   'Append-only customer receipts and supplier payments. Each record is atomically linked to a posted double-entry journal.';
