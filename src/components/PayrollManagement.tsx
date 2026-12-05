@@ -52,6 +52,19 @@ export function PayrollManagement(){
   else{setNotice("Payroll run approved. Gross, deductions and net totals reconciled; approved records are now locked.");setDraft({...draft,period_start:"",period_end:""});setLines([{employee_id:"",base:"0",allowances:"0",deductions:"0"}]);}
   await load();setBusy(false);
  }
+ function printPayslips(run:Run){
+  const runItems=items.filter(i=>i.payroll_run_id===run.id);
+  if(!runItems.length){setError("No employee payroll lines exist for this run.");return;}
+  const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]||ch));
+  const sheets=runItems.map(item=>{
+   const detail=item.details||{};const base=Number(detail.base_salary||0);const allowances=Number(detail.allowances||0);
+   return '<article class="slip"><h1>'+esc(companies.find(x=>x.id===run.company_id)?.name||"Company")+'</h1><h2>Employee Payslip</h2><p>Period: '+esc(run.period_start)+' to '+esc(run.period_end)+' · Employee: '+esc(employeeName(item.employee_id))+'</p><table><tr><th>Pay component</th><th>Amount ('+esc(run.currency)+')</th></tr><tr><td>Base salary</td><td>'+base.toFixed(2)+'</td></tr><tr><td>Allowances</td><td>'+allowances.toFixed(2)+'</td></tr><tr><td>Gross pay</td><td>'+Number(item.gross).toFixed(2)+'</td></tr><tr><td>Deductions</td><td>'+Number(item.deductions).toFixed(2)+'</td></tr><tr><th>Net pay</th><th>'+Number(item.net).toFixed(2)+'</th></tr></table><p class="note">Generated from approved NEHEMIAH ERP payroll records. Statutory tax calculations are not configured.</p></article>';
+  }).join("");
+  const popup=window.open("","_blank","width=900,height=700");
+  if(!popup){setError("Allow pop-ups to print employee payslips.");return;}
+  popup.document.write('<!doctype html><html><head><title>Payroll Payslips</title><style>body{font:14px Arial,sans-serif;color:#182238;margin:28px}.slip{max-width:760px;margin:0 auto 36px;padding:28px;border:1px solid #ccd2dc;page-break-after:always}.slip h1{font-size:22px;margin:0 0 6px}.slip h2{font-size:17px;margin:0 0 18px;color:#6b7280}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:11px;border-bottom:1px solid #d9dee7}td:last-child,th:last-child{text-align:right}.note{font-size:11px;color:#697386;margin-top:24px}@media print{body{margin:0}.slip{border:0;margin:0 auto;padding:20px}}</style></head><body>'+sheets+'</body></html>');
+  popup.document.close();popup.focus();popup.print();
+ }
  async function finalizeDraft(run:Run){
   if(!supabase)return;setBusy(true);setError("");setNotice("");
   const {error:approveError}=await supabase.rpc("finalize_payroll_run",{p_run_id:run.id});
@@ -73,7 +86,7 @@ export function PayrollManagement(){
   </form>
   </section>
   <section className="panel platform-panel"><div className="panel-heading"><div><h3>Payroll register</h3><p>Approved runs are immutable and totals are calculated by PostgreSQL.</p></div></div>
-   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Period</th><th>Company</th><th>Employees</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Status</th><th>Action</th></tr></thead><tbody>{runs.map(r=>{const count=items.filter(i=>i.payroll_run_id===r.id).length;return <tr key={r.id}><td>{r.period_start} → {r.period_end}</td><td>{companies.find(c=>c.id===r.company_id)?.name||"Company"}</td><td>{count}</td><td>{money(Number(r.total_gross),r.currency)}</td><td>{money(Number(r.total_deductions),r.currency)}</td><td>{money(Number(r.total_net),r.currency)}</td><td>{r.status}</td><td>{r.status==="draft"?<button className="text-button" disabled={busy} onClick={()=>void finalizeDraft(r)}>Approve</button>:"Locked"}</td></tr>;})}{!runs.length&&<tr><td colSpan={8}>No payroll runs recorded.</td></tr>}</tbody></table></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Period</th><th>Company</th><th>Employees</th><th>Gross</th><th>Deductions</th><th>Net</th><th>Status</th><th>Action</th></tr></thead><tbody>{runs.map(r=>{const count=items.filter(i=>i.payroll_run_id===r.id).length;return <tr key={r.id}><td>{r.period_start} → {r.period_end}</td><td>{companies.find(c=>c.id===r.company_id)?.name||"Company"}</td><td>{count}</td><td>{money(Number(r.total_gross),r.currency)}</td><td>{money(Number(r.total_deductions),r.currency)}</td><td>{money(Number(r.total_net),r.currency)}</td><td>{r.status}</td><td>{r.status==="draft"?<button className="text-button" disabled={busy} onClick={()=>void finalizeDraft(r)}>Approve</button>:<button className="text-button" disabled={busy} onClick={()=>printPayslips(r)}>Print payslips</button>}</td></tr>;})}{!runs.length&&<tr><td colSpan={8}>No payroll runs recorded.</td></tr>}</tbody></table></div>
   </section>
   <p className="platform-footnote">This workflow stores reviewed payroll gross and deductions, calculates net pay, reconciles run totals and locks approved records. Allowances are recorded as explicit reviewed amounts and included in gross pay; deductions remain manually reviewed. Statutory tax, pension and social-insurance calculations are intentionally disabled until jurisdiction-specific rules are approved. Payslip delivery and bank payment files remain separate workflows.</p>
  </section>;
