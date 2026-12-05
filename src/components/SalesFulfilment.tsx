@@ -48,12 +48,12 @@ export function SalesFulfilment(){
  async function createDelivery(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId||!order||!selectedOrderLine)return;
   const qty=Number(delivery.quantity),cost=Number(delivery.unit_cost);
-  if(!Number.isFinite(qty)||qty<=0||qty>remaining(selectedOrderLine.id)||!Number.isFinite(cost)||cost<0){setError("Delivery quantity must be positive and no greater than the remaining order quantity.");return;}
+  if(!selectedOrderLine.item_id||!Number.isFinite(qty)||qty<=0||qty>remaining(selectedOrderLine.id)||!Number.isFinite(cost)||cost<0){setError("Delivery quantity must be positive and no greater than the remaining order quantity.");return;}
   setBusy(true);setError("");setNotice("");
   const no="DN-"+Date.now().toString(36).toUpperCase();
   const {data:h,error:he}=await supabase.from("sales_deliveries").insert({tenant_id:tenantId,company_id:order.company_id,sales_order_id:order.id,warehouse_id:delivery.warehouse_id,delivery_no:no,delivery_date:delivery.date,status:"draft"}).select("id").single();
   if(he){setError(he.message);setBusy(false);return;}
-  const {error:le}=await supabase.from("sales_delivery_lines").insert({tenant_id:tenantId,sales_delivery_id:h.id,sales_order_line_id:selectedOrderLine.id,item_id:selectedOrderLine.item_id,quantity:qty,unit_cost:cost});
+  const {error:le}=await supabase.from("sales_delivery_lines").insert({tenant_id:tenantId,sales_delivery_id:h.id,sales_order_line_id:selectedOrderLine.id,item_id:selectedOrderLine.item_id as string,quantity:qty,unit_cost:cost});
   if(le){await supabase.from("sales_deliveries").delete().eq("id",h.id).eq("tenant_id",tenantId);setError("Delivery line failed: "+le.message);setBusy(false);return;}
   const {error:pe}=await supabase.from("sales_deliveries").update({status:"posted"}).eq("id",h.id).eq("tenant_id",tenantId);
   if(pe)setError("Delivery saved as draft; stock posting failed: "+pe.message);
