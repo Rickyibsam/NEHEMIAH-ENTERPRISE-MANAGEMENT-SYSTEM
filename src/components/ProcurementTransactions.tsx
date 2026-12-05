@@ -12,7 +12,7 @@ type PO={id:string;company_id:string|null;supplier_id:string;po_no:string;order_
 type POLine={id:string;purchase_order_id:string;item_id:string;line_no:number;quantity:number;unit_price:number;tax_rate:number;line_total:number};
 type Receipt={id:string;company_id:string;purchase_order_id:string;warehouse_id:string;receipt_no:string;received_date:string;status:string};
 type Requisition={id:string;company_id:string|null;requisition_no:string;request_date:string;required_date:string|null;purpose:string|null;status:string};
-type Stock={item_id:string;warehouse_id:string;quantity_on_hand:number;average_cost:number};
+type Stock={item_id:string;warehouse_id:string;quantity_on_hand:number;average_cost:number;quantity_quarantined:number;quantity_scrapped:number};
 type Bill={id:string;company_id:string|null;supplier_id:string;bill_no:string;supplier_invoice_no:string|null;bill_date:string;due_date:string|null;currency:string;status:string;total:number;balance_due:number};
 type Settlement={id:string;supplier_bill_id:string|null;settlement_no:string;settlement_date:string;amount:number;status:string;};
 type SupplierReturn={id:string;item_id:string;warehouse_id:string;quantity:number;unit_cost:number|null;movement_date:string;notes:string|null};
@@ -41,7 +41,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    supabase.from("purchase_orders").select("id,company_id,supplier_id,po_no,order_date,expected_date,currency,status,subtotal,tax_total,total").eq("tenant_id",tenantId).order("order_date",{ascending:false}),
    supabase.from("purchase_order_lines").select("id,purchase_order_id,item_id,line_no,quantity,unit_price,tax_rate,line_total").eq("tenant_id",tenantId),
    supabase.from("goods_receipts").select("id,company_id,purchase_order_id,warehouse_id,receipt_no,received_date,status").eq("tenant_id",tenantId).order("received_date",{ascending:false}),
-   supabase.from("stock_balances").select("item_id,warehouse_id,quantity_on_hand,average_cost").eq("tenant_id",tenantId),
+   supabase.from("stock_balances").select("item_id,warehouse_id,quantity_on_hand,average_cost,quantity_quarantined,quantity_scrapped").eq("tenant_id",tenantId),
    supabase.from("supplier_bills").select("id,company_id,supplier_id,bill_no,supplier_invoice_no,bill_date,due_date,currency,status,total,balance_due").eq("tenant_id",tenantId).order("bill_date",{ascending:false}),
    supabase.from("finance_settlements").select("id,supplier_bill_id,settlement_no,settlement_date,amount,status").eq("tenant_id",tenantId).eq("settlement_type","supplier_payment").order("settlement_date",{ascending:false}),
    supabase.from("stock_movements").select("id,item_id,warehouse_id,quantity,unit_cost,movement_date,notes").eq("tenant_id",tenantId).eq("reference_type","supplier_return").order("movement_date",{ascending:false})
@@ -193,7 +193,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    <p className="platform-footnote">Supplier bill balances are updated by Finance settlement posting. This register records bill headers only; item-level three-way matching and supplier returns remain separate workflows.</p>
   </section>}
   {tab==="Stock ledger"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Live stock balances</h3><p>On-hand quantities and weighted average costs updated by posted stock movements.</p></div></div>
-   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Item</th><th>Warehouse</th><th>Quantity on hand</th><th>Average cost</th></tr></thead><tbody>{stock.map(s=><tr key={s.item_id+s.warehouse_id}><td>{itemName(s.item_id)}</td><td>{warehouseName(s.warehouse_id)}</td><td>{Number(s.quantity_on_hand).toLocaleString()}</td><td>{Number(s.average_cost).toFixed(4)}</td></tr>)}{!stock.length&&<tr><td colSpan={4}>No stock balances yet. Post a goods receipt to begin.</td></tr>}</tbody></table></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Item</th><th>Warehouse</th><th>Available</th><th>Quarantined</th><th>Cumulative scrapped</th><th>Average cost</th></tr></thead><tbody>{stock.map(s=><tr key={s.item_id+s.warehouse_id}><td>{itemName(s.item_id)}</td><td>{warehouseName(s.warehouse_id)}</td><td>{Number(s.quantity_on_hand).toLocaleString()}</td><td>{Number(s.quantity_quarantined).toLocaleString()}</td><td>{Number(s.quantity_scrapped).toLocaleString()}</td><td>{Number(s.average_cost).toFixed(4)}</td></tr>)}{!stock.length&&<tr><td colSpan={6}>No stock balances yet. Post a goods receipt to begin.</td></tr>}</tbody></table></div>
   </section>}
   <p className="platform-footnote">Goods receipt posting, stock movement creation and stock balance update run together inside PostgreSQL. Supplier bill balances are linked to Finance settlements. Stock ledger rows are immutable; corrections must use a reversing or correcting movement. Multi-line purchase orders, supplier invoice matching and returns remain further procurement phases.</p>
  </section>;
