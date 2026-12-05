@@ -9,28 +9,30 @@ type Approval={id:string;company_id:string|null;branch_id:string|null;module_key
 type Action={id:string;approval_request_id:string;step_no:number;action:string;action_by:string|null;comments:string|null;acted_at:string};
 type Document={id:string;company_id:string|null;document_no:string;title:string;document_type:string|null;revision:string;storage_path:string|null;classification:string;status:string;created_at:string};
 type Notification={id:string;title:string;body:string|null;notification_type:string;read_at:string|null;action_url:string|null;created_at:string};
+type AuditLog={id:string;actor_id:string|null;action:string;entity_table:string;entity_id:string|null;old_values:Record<string,unknown>|null;new_values:Record<string,unknown>|null;created_at:string};
 
-export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|"Documents"|"Notifications"}){
+export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|"Documents"|"Notifications"|"Audit logs"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Approvals"|"Documents"|"Notifications">(initialTab);
+ const [tab,setTab]=useState<"Approvals"|"Documents"|"Notifications"|"Audit logs">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
- const [companies,setCompanies]=useState<Company[]>([]);const [branches,setBranches]=useState<Branch[]>([]);const [approvals,setApprovals]=useState<Approval[]>([]);const [actions,setActions]=useState<Action[]>([]);const [documents,setDocuments]=useState<Document[]>([]);const [notifications,setNotifications]=useState<Notification[]>([]);
+ const [companies,setCompanies]=useState<Company[]>([]);const [branches,setBranches]=useState<Branch[]>([]);const [approvals,setApprovals]=useState<Approval[]>([]);const [actions,setActions]=useState<Action[]>([]);const [documents,setDocuments]=useState<Document[]>([]);const [notifications,setNotifications]=useState<Notification[]>([]);const [auditLogs,setAuditLogs]=useState<AuditLog[]>([]);
  const [request,setRequest]=useState({company_id:"",branch_id:"",module_key:"finance",record_table:"journal_entries",record_id:"",reason:""});
  const [doc,setDoc]=useState({company_id:"",document_no:"",title:"",document_type:"policy",revision:"A",storage_path:"",classification:"internal"});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
   const {data:{user}}=await supabase.auth.getUser();
-  const [co,br,ap,ac,docs,notes]=await Promise.all([
+  const [co,br,ap,ac,docs,notes,logs]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("branches").select("id,name,company_id").eq("tenant_id",tenantId).order("name"),
    supabase.from("approval_requests").select("id,company_id,branch_id,module_key,record_table,record_id,requested_by,requested_at,status,current_step,payload").eq("tenant_id",tenantId).order("requested_at",{ascending:false}),
    supabase.from("approval_actions").select("id,approval_request_id,step_no,action,action_by,comments,acted_at").eq("tenant_id",tenantId).order("acted_at",{ascending:false}),
    supabase.from("document_register").select("id,company_id,document_no,title,document_type,revision,storage_path,classification,status,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
-   supabase.from("notifications").select("id,title,body,notification_type,read_at,action_url,created_at").eq("tenant_id",tenantId).eq("user_id",user?.id??"").order("created_at",{ascending:false}).limit(100)
+   supabase.from("notifications").select("id,title,body,notification_type,read_at,action_url,created_at").eq("tenant_id",tenantId).eq("user_id",user?.id??"").order("created_at",{ascending:false}).limit(100),
+   supabase.from("audit_logs").select("id,actor_id,action,entity_table,entity_id,old_values,new_values,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(200)
   ]);
-  const failed=[co,br,ap,ac,docs,notes].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setBranches(br.data??[]);setApprovals(ap.data??[]);setActions(ac.data??[]);setDocuments(docs.data??[]);setNotifications(notes.data??[]);setLoading(false);
+  const failed=[co,br,ap,ac,docs,notes,logs].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setBranches(br.data??[]);setApprovals(ap.data??[]);setActions(ac.data??[]);setDocuments(docs.data??[]);setNotifications(notes.data??[]);setAuditLogs(logs.data??[]);setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
  async function createRequest(e:FormEvent<HTMLFormElement>){
@@ -85,6 +87,9 @@ export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|
   </section>}
   {tab==="Notifications"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>My notifications</h3><p>Only notifications addressed to the signed-in user are visible.</p></div><span className="record-state active">{unread} unread</span></div>
    <div className="platform-record-list">{notifications.map(n=><article className="platform-record" key={n.id}><div><strong>{n.title}</strong><span>{n.notification_type} · {new Date(n.created_at).toLocaleString()}</span><small>{n.body||""}</small>{n.action_url&&<small>{n.action_url}</small>}</div><div>{n.read_at?<span className="record-state">Read</span>:<button className="text-button" disabled={busy} onClick={()=>void markRead(n)}><CheckCheck size={13}/> Mark read</button>}</div></article>)}{!notifications.length&&<p className="empty-state">No notifications for this account.</p>}</div>
+  </section>}
+  {tab==="Audit logs"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Tenant audit trail</h3><p>Latest 200 events visible under your assigned audit permissions. Old and new values are shown for change review.</p></div><span className="record-state active">{auditLogs.length} events</span></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Entity</th><th>Record ID</th><th>Change details</th></tr></thead><tbody>{auditLogs.map(log=><tr key={log.id}><td>{new Date(log.created_at).toLocaleString()}</td><td>{log.actor_id||"System"}</td><td><strong>{log.action}</strong></td><td>{log.entity_table}</td><td>{log.entity_id||"—"}</td><td><details><summary>View changes</summary><small>Before: {JSON.stringify(log.old_values??{})}</small><small>After: {JSON.stringify(log.new_values??{})}</small></details></td></tr>)}{!auditLogs.length&&<tr><td colSpan={6}>No audit events are available for this account.</td></tr>}</tbody></table></div>
   </section>}
   <p className="platform-footnote">Approval decisions use a permission-checked database function and write an approval action in the same transaction. Notifications are isolated to the signed-in user. Document register stores metadata and a storage path; file upload, retention/legal hold and advanced revision comparison remain pending.</p>
  </section>;
