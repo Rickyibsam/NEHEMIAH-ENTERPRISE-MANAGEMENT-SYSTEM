@@ -16,6 +16,7 @@ type Stock={item_id:string;warehouse_id:string;quantity_on_hand:number;average_c
 export function ProcurementTransactions({initialTab="Purchase orders"}:{initialTab?:"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger"}){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);const [suppliers,setSuppliers]=useState<Supplier[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
  const [requisitions,setRequisitions]=useState<Requisition[]>([]);const [orders,setOrders]=useState<PO[]>([]);const [lines,setLines]=useState<POLine[]>([]);const [receipts,setReceipts]=useState<Receipt[]>([]);const [stock,setStock]=useState<Stock[]>([]);
  const [req,setReq]=useState({company_id:"",required_date:"",purpose:""});
