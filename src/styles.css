@@ -130,3 +130,35 @@ body{background:#dfe3e6}
 .sidebar .nav-module-group > .nav-item:focus-visible {
   color: #ffffff;
 }
+
+
+/* Permission matrix: clearly highlight modules and actions granted with Allow. */
+.role-admin .permission-group {
+  background: #303438;
+  border: 1px solid #4a5054;
+  border-radius: 8px;
+  padding: 12px;
+}
+.role-admin .permission-group > strong {
+  display: block;
+  color: #ffffff !important;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.role-admin .permission-item {
+  color: #ffffff !important;
+  border-color: #555d62;
+}
+.role-admin .permission-item > span,
+.role-admin .permission-item > span b,
+.role-admin .permission-item > span small {
+  color: #ffffff !important;
+}
+.role-admin .permission-item:has(input:checked) {
+  background: #3b654f;
+  border-color: #56876b;
+  border-radius: 6px;
+}
+.role-admin .permission-item input {
+  accent-color: #d5ad55;
+}
