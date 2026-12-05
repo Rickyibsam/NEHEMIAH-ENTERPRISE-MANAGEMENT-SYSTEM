@@ -95,3 +95,9 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Draft budgets require finance approval; approved budgets and their allocation lines are locked.
 - Budget-versus-actual compares approved budget allocations with posted expense-account journal activity in the same company/branch and currency context.
 - Forecasting, commitment accounting for open purchase orders, rolling forecasts and variance commentary remain follow-up scope.
+
+
+## Finance master-data editing — review pending
+- The Finance master-data workspace supports editing bank account details, linked GL control account, currency and opening balance.
+- Tax codes support editing code, name, percentage, country and recoverability while retaining the existing active/inactive lifecycle.
+- Hard deletion is intentionally not offered for referenced financial master records. Permission, audit and company-scope behavior must pass runtime review before release.
