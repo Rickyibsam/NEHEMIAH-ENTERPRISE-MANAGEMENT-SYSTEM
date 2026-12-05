@@ -57,3 +57,23 @@
 .supply-checkbox input{width:auto!important}
 @media(max-width:1000px){.supply-columns{grid-template-columns:1fr}}
 @media(max-width:600px){.supply-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Enabled modules: make the module name and supporting text white at rest. */
+.platform-core .platform-module.is-enabled {
+  background: #303438 !important;
+  border-color: #4a5054 !important;
+}
+.platform-core .platform-module.is-enabled > div > strong,
+.platform-core .platform-module.is-enabled > div > span,
+.platform-core .platform-module.is-enabled > div > small {
+  color: #ffffff !important;
+}
+.platform-core .platform-module.is-enabled .module-toggle.enabled {
+  color: #ffffff !important;
+  background: #3b654f !important;
+  border-color: #56876b !important;
+}
+.platform-core .platform-module.is-enabled .module-toggle.enabled > span {
+  background: #ffffff !important;
+}
