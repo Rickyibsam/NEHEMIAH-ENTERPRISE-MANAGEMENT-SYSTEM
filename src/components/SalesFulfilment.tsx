@@ -4,7 +4,8 @@ import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 import {SalesCreditNotes} from "./SalesCreditNotes";
 
-type Company={id:string;name:string};
+type Company={id:string;name:string;base_currency:string};
+type Account={id:string;company_id:string|null;account_code:string;name:string;account_type:string;is_control:boolean};
 type Order={id:string;company_id:string|null;customer_id:string;order_no:string;status:string};
 type OrderLine={id:string;sales_order_id:string;item_id:string|null;description:string;quantity:number};
 type Warehouse={id:string;company_id:string|null;name:string};
@@ -14,17 +15,17 @@ type ReturnDoc={id:string;company_id:string|null;customer_id:string;sales_delive
 type ReturnLine={id:string;sales_return_id:string;sales_delivery_line_id:string;item_id:string;quantity:number;disposition:string};
 export function SalesFulfilment(){
  const {id:tenantId}=useTenant();
- const [companies,setCompanies]=useState<Company[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [orderLines,setOrderLines]=useState<OrderLine[]>([]);
+ const [companies,setCompanies]=useState<Company[]>([]);const [accounts,setAccounts]=useState<Account[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [orderLines,setOrderLines]=useState<OrderLine[]>([]);
  const [warehouses,setWarehouses]=useState<Warehouse[]>([]);const [deliveries,setDeliveries]=useState<Delivery[]>([]);const [deliveryLines,setDeliveryLines]=useState<DeliveryLine[]>([]);
  const [returns,setReturns]=useState<ReturnDoc[]>([]);const [returnLines,setReturnLines]=useState<ReturnLine[]>([]);
  const [tab,setTab]=useState<"Deliveries"|"Sales returns"|"Sales credit notes">("Deliveries");
- const [delivery,setDelivery]=useState({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10)});
- const [ret,setRet]=useState({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10)});
+ const [delivery,setDelivery]=useState({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10),cogs_account_id:"",inventory_account_id:""});
+ const [ret,setRet]=useState({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10),inventory_account_id:"",cogs_account_id:"",scrap_account_id:""});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,so,sl,wh,dh,dl,rh,rl]=await Promise.all([
-   supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
+  const [co,so,sl,wh,dh,dl,rh,rl,ac]=await Promise.all([
+   supabase.from("companies").select("id,name,base_currency").eq("tenant_id",tenantId).order("name"),
    supabase.from("sales_orders").select("id,company_id,customer_id,order_no,status").eq("tenant_id",tenantId).in("status",["confirmed","processing","fulfilled"]),
    supabase.from("sales_order_lines").select("id,sales_order_id,item_id,description,quantity").eq("tenant_id",tenantId),
    supabase.from("warehouses").select("id,company_id,name").eq("tenant_id",tenantId).eq("is_active",true),
@@ -33,19 +34,39 @@ export function SalesFulfilment(){
    supabase.from("sales_returns").select("id,company_id,customer_id,sales_delivery_id,warehouse_id,return_no,return_date,reason,status").eq("tenant_id",tenantId).order("return_date",{ascending:false}),
    supabase.from("sales_return_lines").select("id,sales_return_id,sales_delivery_line_id,item_id,quantity,disposition").eq("tenant_id",tenantId)
   ]);
-  const failed=[co,so,sl,wh,dh,dl,rh,rl].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setOrders(so.data??[]);setOrderLines((sl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity)})));
+  const failed=[co,so,sl,wh,dh,dl,rh,rl,ac].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setAccounts(ac.data??[]);setOrders(so.data??[]);setOrderLines((sl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity)})));
   setWarehouses(wh.data??[]);setDeliveries(dh.data??[]);setDeliveryLines((dl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity),unit_cost:Number(x.unit_cost)})));
   setReturns(rh.data??[]);setReturnLines((rl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity)})));setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
  const order=orders.find(x=>x.id===delivery.order_id);const selectedOrderLine=orderLines.find(x=>x.id===delivery.line_id);
  const eligibleOrderLines=orderLines.filter(x=>x.sales_order_id===delivery.order_id);
- const eligibleWarehouses=warehouses.filter(w=>!order||w.company_id===order.company_id);
+ const eligibleWarehouses=warehouses.filter(w=>!order||w.company_id===order.company_id);\n const deliveryAccounts=accounts.filter(a=>!a.company_id||a.company_id===order?.company_id);\n const returnDoc=deliveries.find(d=>d.id===ret.delivery_id);\n const returnAccounts=accounts.filter(a=>!a.company_id||a.company_id===returnDoc?.company_id);
  const remaining=(lineId:string)=>{const line=orderLines.find(x=>x.id===lineId);if(!line)return 0;const delivered=deliveryLines.filter(x=>x.sales_order_line_id===lineId&&deliveries.find(d=>d.id===x.sales_delivery_id)?.status==="posted").reduce((s,x)=>s+x.quantity,0);return Math.max(0,line.quantity-delivered);};
  const eligibleDeliveries=deliveries.filter(d=>d.status==="posted");
  const availableDeliveryLines=deliveryLines.filter(x=>x.sales_delivery_id===ret.delivery_id&&remainingReturn(x.id)>0);
  function remainingReturn(lineId:string){const line=deliveryLines.find(x=>x.id===lineId);if(!line)return 0;const returned=returnLines.filter(x=>x.sales_delivery_line_id===lineId&&returns.find(r=>r.id===x.sales_return_id)?.status==="posted").reduce((s,x)=>s+x.quantity,0);return Math.max(0,line.quantity-returned);}
+ async function postDelivery(id:string){
+  if(!supabase)return;
+  if(!delivery.cogs_account_id||!delivery.inventory_account_id){setError("Select the COGS and inventory accounts before posting the delivery.");return;}
+  const journalNo="COGS-DN-"+Date.now().toString(36).toUpperCase();
+  setBusy(true);setError("");setNotice("");
+  const {error:e}=await supabase.rpc("post_sales_delivery",{p_delivery_id:id,p_journal_no:journalNo,p_cogs_account_id:delivery.cogs_account_id,p_inventory_account_id:delivery.inventory_account_id});
+  if(e)setError("Delivery remains draft because stock/accounting posting was blocked: "+e.message);
+  else setNotice("Delivery posted with stock issue and balanced COGS/inventory journal "+journalNo+".");
+  await load();setBusy(false);
+ }
+ async function postReturn(id:string){
+  if(!supabase)return;
+  if(!ret.inventory_account_id||!ret.cogs_account_id){setError("Select inventory and COGS accounts before posting the return.");return;}
+  const journalNo="COGS-SR-"+Date.now().toString(36).toUpperCase();
+  setBusy(true);setError("");setNotice("");
+  const {error:e}=await supabase.rpc("post_sales_return",{p_return_id:id,p_journal_no:journalNo,p_inventory_account_id:ret.inventory_account_id,p_cogs_account_id:ret.cogs_account_id,p_scrap_account_id:ret.scrap_account_id||ret.cogs_account_id});
+  if(e)setError("Return remains draft because stock/accounting posting was blocked: "+e.message);
+  else setNotice("Sales return posted with inventory disposition and balanced COGS reversal journal "+journalNo+".");
+  await load();setBusy(false);
+ }
  async function createDelivery(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId||!order||!selectedOrderLine)return;
   const qty=Number(delivery.quantity),cost=Number(delivery.unit_cost);
@@ -87,9 +108,9 @@ export function SalesFulfilment(){
    <label>Order item<select required value={delivery.line_id} onChange={e=>setDelivery({...delivery,line_id:e.target.value,quantity:"1"})}><option value="">Select order line</option>{eligibleOrderLines.filter(l=>remaining(l.id)>0).map(l=><option key={l.id} value={l.id}>{l.description} · Remaining {remaining(l.id)}</option>)}</select></label>
    <label>Quantity<input required type="number" min="0.0001" step="0.0001" max={selectedOrderLine?remaining(selectedOrderLine.id):undefined} value={delivery.quantity} onChange={e=>setDelivery({...delivery,quantity:e.target.value})}/></label>
    <label>Unit cost (inventory valuation)<input required type="number" min="0" step="0.0001" value={delivery.unit_cost} onChange={e=>setDelivery({...delivery,unit_cost:e.target.value})}/></label>
-   <label>Delivery date<input required type="date" value={delivery.date} onChange={e=>setDelivery({...delivery,date:e.target.value})}/></label>
+   <label>Delivery date<input required type="date" value={delivery.date} onChange={e=>setDelivery({...delivery,date:e.target.value})}/></label>\n   <label>COGS expense account<select required value={delivery.cogs_account_id} onChange={e=>setDelivery({...delivery,cogs_account_id:e.target.value})}><option value="">Select COGS account</option>{deliveryAccounts.filter(a=>a.account_type==="expense").map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>\n   <label>Inventory asset account<select required value={delivery.inventory_account_id} onChange={e=>setDelivery({...delivery,inventory_account_id:e.target.value})}><option value="">Select inventory account</option>{deliveryAccounts.filter(a=>a.account_type==="asset").map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>
   </div><button className="button button-gold" disabled={busy||!orders.length||!warehouses.length}><PackageCheck size={14}/> Post delivery</button></form>
-  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Delivery</th><th>Sales order</th><th>Warehouse</th><th>Date</th><th>Status</th></tr></thead><tbody>{deliveries.map(d=><tr key={d.id}><td>{d.delivery_no}<small>{companies.find(c=>c.id===d.company_id)?.name||"Company"}</small></td><td>{orders.find(o=>o.id===d.sales_order_id)?.order_no||"Order"}</td><td>{warehouses.find(w=>w.id===d.warehouse_id)?.name||"Warehouse"}</td><td>{d.delivery_date}</td><td>{d.status}</td></tr>)}{!deliveries.length&&<tr><td colSpan={5}>No delivery notes recorded.</td></tr>}</tbody></table></div></>}
+  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Delivery</th><th>Sales order</th><th>Warehouse</th><th>Date</th><th>Status</th></tr></thead><tbody>{deliveries.map(d=><tr key={d.id}><td>{d.delivery_no}<small>{companies.find(c=>c.id===d.company_id)?.name||"Company"}</small></td><td>{orders.find(o=>o.id===d.sales_order_id)?.order_no||"Order"}</td><td>{warehouses.find(w=>w.id===d.warehouse_id)?.name||"Warehouse"}</td><td>{d.delivery_date}</td><td>{d.status}{d.status==="draft"&&<button type="button" className="text-button" disabled={busy||!delivery.cogs_account_id||!delivery.inventory_account_id} onClick={()=>void postDelivery(d.id)}>Post with journal</button>}{d.journal_entry_id&&<small>GL linked</small>}</td></tr>)}{!deliveries.length&&<tr><td colSpan={5}>No delivery notes recorded.</td></tr>}</tbody></table></div></>}
   {tab==="Sales credit notes"&&<SalesCreditNotes/>}
   {tab==="Sales returns"&&<><form className="platform-form" onSubmit={createReturn}><strong>Record customer return</strong><div className="platform-form-grid">
    <label>Posted delivery<select required value={ret.delivery_id} onChange={e=>setRet({...ret,delivery_id:e.target.value,delivery_line_id:""})}><option value="">Select delivery</option>{eligibleDeliveries.map(d=><option key={d.id} value={d.id}>{d.delivery_no}</option>)}</select></label>
@@ -97,9 +118,9 @@ export function SalesFulfilment(){
    <label>Quantity<input required type="number" min="0.0001" step="0.0001" max={ret.delivery_line_id?remainingReturn(ret.delivery_line_id):undefined} value={ret.quantity} onChange={e=>setRet({...ret,quantity:e.target.value})}/></label>
    <label>Disposition<select value={ret.disposition} onChange={e=>setRet({...ret,disposition:e.target.value})}><option value="restock">Restock</option><option value="quarantine">Quarantine (no available stock)</option><option value="scrap">Scrap (no available stock)</option></select></label>
    <label>Return date<input required type="date" value={ret.date} onChange={e=>setRet({...ret,date:e.target.value})}/></label>
-   <label>Reason<input required value={ret.reason} onChange={e=>setRet({...ret,reason:e.target.value})}/></label>
+   <label>Reason<input required value={ret.reason} onChange={e=>setRet({...ret,reason:e.target.value})}/></label>\n   <label>Inventory asset account<select required value={ret.inventory_account_id} onChange={e=>setRet({...ret,inventory_account_id:e.target.value})}><option value="">Select inventory account</option>{returnAccounts.filter(a=>a.account_type==="asset").map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>\n   <label>COGS expense account<select required value={ret.cogs_account_id} onChange={e=>setRet({...ret,cogs_account_id:e.target.value})}><option value="">Select COGS account</option>{returnAccounts.filter(a=>a.account_type==="expense").map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>\n   <label>Scrap write-off account (if applicable)<select value={ret.scrap_account_id} onChange={e=>setRet({...ret,scrap_account_id:e.target.value})}><option value="">Use COGS account</option>{returnAccounts.filter(a=>a.account_type==="expense").map(a=><option key={a.id} value={a.id}>{a.account_code} · {a.name}</option>)}</select></label>
   </div><button className="button button-gold" disabled={busy||!eligibleDeliveries.length}><Undo2 size={14}/> Post sales return</button></form>
-  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Return</th><th>Delivery</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>{returns.map(r=><tr key={r.id}><td>{r.return_no}</td><td>{deliveries.find(d=>d.id===r.sales_delivery_id)?.delivery_no||"Delivery"}</td><td>{r.return_date}</td><td>{r.reason}</td><td>{r.status}</td></tr>)}{!returns.length&&<tr><td colSpan={5}>No customer returns recorded.</td></tr>}</tbody></table></div></>}
-  <p className="platform-footnote">Delivery posting creates immutable stock issue movements. Return posting restores only items marked Restock; Quarantine and Scrap are excluded from available stock. Credit notes and revenue/COGS journal reversals are separate finance workflows.</p>
+  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Return</th><th>Delivery</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>{returns.map(r=><tr key={r.id}><td>{r.return_no}</td><td>{deliveries.find(d=>d.id===r.sales_delivery_id)?.delivery_no||"Delivery"}</td><td>{r.return_date}</td><td>{r.reason}</td><td>{r.status}{r.status==="draft"&&<button type="button" className="text-button" disabled={busy||!ret.inventory_account_id||!ret.cogs_account_id} onClick={()=>void postReturn(r.id)}>Post with journal</button>}{r.journal_entry_id&&<small>GL linked</small>}</td></tr>)}{!returns.length&&<tr><td colSpan={5}>No customer returns recorded.</td></tr>}</tbody></table></div></>}
+  <p className="platform-footnote">Delivery and return posting now create stock movements and balanced COGS/inventory journals atomically. Customer credit notes separately reverse receivables and revenue/returns accounts.</p>
  </section>;
 }
