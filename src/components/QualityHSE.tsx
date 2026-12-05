@@ -9,9 +9,9 @@ type Tab="Inspections"|"HSE incidents"|"Corrective actions"|"Risk assessments";
 type Row={id:string;company_id:string;branch_id:string|null;status?:string;result?:string;inspection_no?:string;inspection_type?:string;subject?:string;inspection_date?:string;location?:string;findings?:string;incident_no?:string;incident_date?:string;incident_type?:string;severity?:string|number;description?:string;immediate_action?:string;lost_time?:boolean;action_no?:string;source_type?:string;due_date?:string;verification_notes?:string;assessment_no?:string;activity?:string;hazard?:string;likelihood?:number;severity_score?:number;controls?:string;residual_likelihood?:number|null;residual_severity?:number|null;review_date?:string};
 const tabs:Tab[]=["Inspections","HSE incidents","Corrective actions","Risk assessments"];
 
-export function QualityHSE(){
+export function QualityHSE({initialTab="Inspections"}:{initialTab?:Tab}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<Tab>("Inspections");
+ const [tab,setTab]=useState<Tab>(initialTab);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [branches,setBranches]=useState<Branch[]>([]);
  const [rows,setRows]=useState<Row[]>([]);
