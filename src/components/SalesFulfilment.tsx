@@ -1,0 +1,103 @@
+import {useCallback,useEffect,useState,type FormEvent} from "react";
+import {PackageCheck,RefreshCw,Truck,Undo2} from "lucide-react";
+import {supabase} from "../lib/supabase";
+import {useTenant} from "./AuthGate";
+
+type Company={id:string;name:string};
+type Order={id:string;company_id:string|null;customer_id:string;order_no:string;status:string};
+type OrderLine={id:string;sales_order_id:string;item_id:string|null;description:string;quantity:number};
+type Warehouse={id:string;company_id:string|null;name:string};
+type Delivery={id:string;company_id:string|null;sales_order_id:string;warehouse_id:string;delivery_no:string;delivery_date:string;status:string};
+type DeliveryLine={id:string;sales_delivery_id:string;sales_order_line_id:string;item_id:string;quantity:number;unit_cost:number};
+type ReturnDoc={id:string;company_id:string|null;customer_id:string;sales_delivery_id:string;warehouse_id:string;return_no:string;return_date:string;reason:string;status:string};
+type ReturnLine={id:string;sales_return_id:string;sales_delivery_line_id:string;item_id:string;quantity:number;disposition:string};
+export function SalesFulfilment(){
+ const {id:tenantId}=useTenant();
+ const [companies,setCompanies]=useState<Company[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [orderLines,setOrderLines]=useState<OrderLine[]>([]);
+ const [warehouses,setWarehouses]=useState<Warehouse[]>([]);const [deliveries,setDeliveries]=useState<Delivery[]>([]);const [deliveryLines,setDeliveryLines]=useState<DeliveryLine[]>([]);
+ const [returns,setReturns]=useState<ReturnDoc[]>([]);const [returnLines,setReturnLines]=useState<ReturnLine[]>([]);
+ const [tab,setTab]=useState<"Deliveries"|"Sales returns">("Deliveries");
+ const [delivery,setDelivery]=useState({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10)});
+ const [ret,setRet]=useState({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10)});
+ const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const load=useCallback(async()=>{
+  if(!supabase||!tenantId)return;setLoading(true);setError("");
+  const [co,so,sl,wh,dh,dl,rh,rl]=await Promise.all([
+   supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
+   supabase.from("sales_orders").select("id,company_id,customer_id,order_no,status").eq("tenant_id",tenantId).in("status",["confirmed","processing","fulfilled"]),
+   supabase.from("sales_order_lines").select("id,sales_order_id,item_id,description,quantity").eq("tenant_id",tenantId),
+   supabase.from("warehouses").select("id,company_id,name").eq("tenant_id",tenantId).eq("is_active",true),
+   supabase.from("sales_deliveries").select("id,company_id,sales_order_id,warehouse_id,delivery_no,delivery_date,status").eq("tenant_id",tenantId).order("delivery_date",{ascending:false}),
+   supabase.from("sales_delivery_lines").select("id,sales_delivery_id,sales_order_line_id,item_id,quantity,unit_cost").eq("tenant_id",tenantId),
+   supabase.from("sales_returns").select("id,company_id,customer_id,sales_delivery_id,warehouse_id,return_no,return_date,reason,status").eq("tenant_id",tenantId).order("return_date",{ascending:false}),
+   supabase.from("sales_return_lines").select("id,sales_return_id,sales_delivery_line_id,item_id,quantity,disposition").eq("tenant_id",tenantId)
+  ]);
+  const failed=[co,so,sl,wh,dh,dl,rh,rl].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setOrders(so.data??[]);setOrderLines((sl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity)})));
+  setWarehouses(wh.data??[]);setDeliveries(dh.data??[]);setDeliveryLines((dl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity),unit_cost:Number(x.unit_cost)})));
+  setReturns(rh.data??[]);setReturnLines((rl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity)})));setLoading(false);
+ },[tenantId]);
+ useEffect(()=>{void load();},[load]);
+ const order=orders.find(x=>x.id===delivery.order_id);const selectedOrderLine=orderLines.find(x=>x.id===delivery.line_id);
+ const eligibleOrderLines=orderLines.filter(x=>x.sales_order_id===delivery.order_id);
+ const eligibleWarehouses=warehouses.filter(w=>!order||w.company_id===order.company_id);
+ const remaining=(lineId:string)=>{const line=orderLines.find(x=>x.id===lineId);if(!line)return 0;const delivered=deliveryLines.filter(x=>x.sales_order_line_id===lineId&&deliveries.find(d=>d.id===x.sales_delivery_id)?.status==="posted").reduce((s,x)=>s+x.quantity,0);return Math.max(0,line.quantity-delivered);};
+ const eligibleDeliveries=deliveries.filter(d=>d.status==="posted");
+ const availableDeliveryLines=deliveryLines.filter(x=>x.sales_delivery_id===ret.delivery_id&&remainingReturn(x.id)>0);
+ function remainingReturn(lineId:string){const line=deliveryLines.find(x=>x.id===lineId);if(!line)return 0;const returned=returnLines.filter(x=>x.sales_delivery_line_id===lineId&&returns.find(r=>r.id===x.sales_return_id)?.status==="posted").reduce((s,x)=>s+x.quantity,0);return Math.max(0,line.quantity-returned);}
+ async function createDelivery(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!supabase||!tenantId||!order||!selectedOrderLine)return;
+  const qty=Number(delivery.quantity),cost=Number(delivery.unit_cost);
+  if(!Number.isFinite(qty)||qty<=0||qty>remaining(selectedOrderLine.id)||!Number.isFinite(cost)||cost<0){setError("Delivery quantity must be positive and no greater than the remaining order quantity.");return;}
+  setBusy(true);setError("");setNotice("");
+  const no="DN-"+Date.now().toString(36).toUpperCase();
+  const {data:h,error:he}=await supabase.from("sales_deliveries").insert({tenant_id:tenantId,company_id:order.company_id,sales_order_id:order.id,warehouse_id:delivery.warehouse_id,delivery_no:no,delivery_date:delivery.date,status:"draft"}).select("id").single();
+  if(he){setError(he.message);setBusy(false);return;}
+  const {error:le}=await supabase.from("sales_delivery_lines").insert({tenant_id:tenantId,sales_delivery_id:h.id,sales_order_line_id:selectedOrderLine.id,item_id:selectedOrderLine.item_id,quantity:qty,unit_cost:cost});
+  if(le){await supabase.from("sales_deliveries").delete().eq("id",h.id).eq("tenant_id",tenantId);setError("Delivery line failed: "+le.message);setBusy(false);return;}
+  const {error:pe}=await supabase.from("sales_deliveries").update({status:"posted"}).eq("id",h.id).eq("tenant_id",tenantId);
+  if(pe)setError("Delivery saved as draft; stock posting failed: "+pe.message);
+  else{setNotice(no+" posted. Inventory issue was recorded atomically.");setDelivery({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10)});}
+  await load();setBusy(false);
+ }
+ async function createReturn(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!supabase||!tenantId)return;
+  const line=deliveryLines.find(x=>x.id===ret.delivery_line_id);const doc=deliveries.find(x=>x.id===ret.delivery_id);
+  const qty=Number(ret.quantity);if(!line||!doc||!ret.reason.trim()||!Number.isFinite(qty)||qty<=0||qty>remainingReturn(line.id)){setError("Return quantity must be positive and cannot exceed the unreturned delivered quantity.");return;}
+  const sourceOrder=orders.find(x=>x.id===doc.sales_order_id);if(!sourceOrder){setError("Original sales order could not be resolved.");return;}
+  setBusy(true);setError("");setNotice("");
+  const no="SR-"+Date.now().toString(36).toUpperCase();
+  const {data:h,error:he}=await supabase.from("sales_returns").insert({tenant_id:tenantId,company_id:doc.company_id,customer_id:sourceOrder.customer_id,sales_delivery_id:doc.id,warehouse_id:doc.warehouse_id,return_no:no,return_date:ret.date,reason:ret.reason.trim(),status:"draft"}).select("id").single();
+  if(he){setError(he.message);setBusy(false);return;}
+  const {error:le}=await supabase.from("sales_return_lines").insert({tenant_id:tenantId,sales_return_id:h.id,sales_delivery_line_id:line.id,item_id:line.item_id,quantity:qty,disposition:ret.disposition});
+  if(le){await supabase.from("sales_returns").delete().eq("id",h.id).eq("tenant_id",tenantId);setError("Return line failed: "+le.message);setBusy(false);return;}
+  const {error:pe}=await supabase.from("sales_returns").update({status:"posted"}).eq("id",h.id).eq("tenant_id",tenantId);
+  if(pe)setError("Return saved as draft; inventory return failed: "+pe.message);
+  else{setNotice(no+" posted. Returned stock was processed according to disposition.");setRet({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10)});}
+  await load();setBusy(false);
+ }
+ return <section className="panel platform-panel">
+  <div className="panel-heading"><div><h3>Sales delivery & returns</h3><p>Post customer deliveries and process returns against actual delivered quantities.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+  {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
+  <div className="platform-tabs"><button type="button" className={tab==="Deliveries"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Deliveries")}><Truck size={15}/> Deliveries</button><button type="button" className={tab==="Sales returns"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Sales returns")}><Undo2 size={15}/> Sales returns</button></div>
+  {tab==="Deliveries"&&<><form className="platform-form" onSubmit={createDelivery}><strong>Create and post delivery note</strong><div className="platform-form-grid">
+   <label>Confirmed sales order<select required value={delivery.order_id} onChange={e=>setDelivery({...delivery,order_id:e.target.value,line_id:"",warehouse_id:""})}><option value="">Select order</option>{orders.filter(o=>["confirmed","processing"].includes(o.status)).map(o=><option key={o.id} value={o.id}>{o.order_no}</option>)}</select></label>
+   <label>Warehouse<select required value={delivery.warehouse_id} onChange={e=>setDelivery({...delivery,warehouse_id:e.target.value})}><option value="">Select warehouse</option>{eligibleWarehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+   <label>Order item<select required value={delivery.line_id} onChange={e=>{const l=eligibleOrderLines.find(x=>x.id===e.target.value);setDelivery({...delivery,line_id:e.target.value,quantity:"1"});}}><option value="">Select order line</option>{eligibleOrderLines.filter(l=>remaining(l.id)>0).map(l=><option key={l.id} value={l.id}>{l.description} · Remaining {remaining(l.id)}</option>)}</select></label>
+   <label>Quantity<input required type="number" min="0.0001" step="0.0001" max={selectedOrderLine?remaining(selectedOrderLine.id):undefined} value={delivery.quantity} onChange={e=>setDelivery({...delivery,quantity:e.target.value})}/></label>
+   <label>Unit cost (inventory valuation)<input required type="number" min="0" step="0.0001" value={delivery.unit_cost} onChange={e=>setDelivery({...delivery,unit_cost:e.target.value})}/></label>
+   <label>Delivery date<input required type="date" value={delivery.date} onChange={e=>setDelivery({...delivery,date:e.target.value})}/></label>
+  </div><button className="button button-gold" disabled={busy||!orders.length||!warehouses.length}><PackageCheck size={14}/> Post delivery</button></form>
+  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Delivery</th><th>Sales order</th><th>Warehouse</th><th>Date</th><th>Status</th></tr></thead><tbody>{deliveries.map(d=><tr key={d.id}><td>{d.delivery_no}</td><td>{orders.find(o=>o.id===d.sales_order_id)?.order_no||"Order"}</td><td>{warehouses.find(w=>w.id===d.warehouse_id)?.name||"Warehouse"}</td><td>{d.delivery_date}</td><td>{d.status}</td></tr>)}{!deliveries.length&&<tr><td colSpan={5}>No delivery notes recorded.</td></tr>}</tbody></table></div></>}
+  {tab==="Sales returns"&&<><form className="platform-form" onSubmit={createReturn}><strong>Record customer return</strong><div className="platform-form-grid">
+   <label>Posted delivery<select required value={ret.delivery_id} onChange={e=>setRet({...ret,delivery_id:e.target.value,delivery_line_id:""})}><option value="">Select delivery</option>{eligibleDeliveries.map(d=><option key={d.id} value={d.id}>{d.delivery_no}</option>)}</select></label>
+   <label>Delivered item<select required value={ret.delivery_line_id} onChange={e=>setRet({...ret,delivery_line_id:e.target.value,quantity:"1"})}><option value="">Select delivered line</option>{availableDeliveryLines.map(l=><option key={l.id} value={l.id}>{orders.flatMap(o=>orderLines.filter(ol=>ol.sales_order_id===o.id)).find(ol=>ol.id===l.sales_order_line_id)?.description||"Item"} · Returnable {remainingReturn(l.id)}</option>)}</select></label>
+   <label>Quantity<input required type="number" min="0.0001" step="0.0001" max={ret.delivery_line_id?remainingReturn(ret.delivery_line_id):undefined} value={ret.quantity} onChange={e=>setRet({...ret,quantity:e.target.value})}/></label>
+   <label>Disposition<select value={ret.disposition} onChange={e=>setRet({...ret,disposition:e.target.value})}><option value="restock">Restock</option><option value="quarantine">Quarantine (no available stock)</option><option value="scrap">Scrap (no available stock)</option></select></label>
+   <label>Return date<input required type="date" value={ret.date} onChange={e=>setRet({...ret,date:e.target.value})}/></label>
+   <label>Reason<input required value={ret.reason} onChange={e=>setRet({...ret,reason:e.target.value})}/></label>
+  </div><button className="button button-gold" disabled={busy||!eligibleDeliveries.length}><Undo2 size={14}/> Post sales return</button></form>
+  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Return</th><th>Delivery</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead><tbody>{returns.map(r=><tr key={r.id}><td>{r.return_no}</td><td>{deliveries.find(d=>d.id===r.sales_delivery_id)?.delivery_no||"Delivery"}</td><td>{r.return_date}</td><td>{r.reason}</td><td>{r.status}</td></tr>)}{!returns.length&&<tr><td colSpan={5}>No customer returns recorded.</td></tr>}</tbody></table></div></>}
+  <p className="platform-footnote">Delivery posting creates immutable stock issue movements. Return posting restores only items marked Restock; Quarantine and Scrap are excluded from available stock. Credit notes and revenue/COGS journal reversals are separate finance workflows.</p>
+ </section>;
+}
