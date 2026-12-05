@@ -64,6 +64,30 @@ export function SalesTransactions(){
   else{setNotice(number+" created as a draft with one item line.");reset();await load();}
   setBusy(false);
  }
+ async function convertDocument(doc:Doc){
+  if(!supabase||!tenantId)return;
+  const sourceLines=lines.filter(l=>l.parent===doc.id);
+  if(!sourceLines.length){setError("This document has no line items to convert.");return;}
+  if(kind==="Quotations"&&doc.status!=="accepted"){setError("Only accepted quotations can be converted to sales orders.");return;}
+  if(kind==="Sales orders"&&doc.status!=="confirmed"){setError("Only confirmed sales orders can be invoiced.");return;}
+  setBusy(true);setError("");setNotice("");
+  const toInvoice=kind==="Sales orders";
+  const prefix=toInvoice?"SI":"SO";
+  const number=prefix+"-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+  const header:any={tenant_id:tenantId,company_id:doc.company_id,customer_id:doc.customer_id,currency:doc.currency,status:"draft",total:Number(doc.total)};
+  if(toInvoice){header.invoice_no=number;header.invoice_date=new Date().toISOString().slice(0,10);header.subtotal=Number(doc.total);header.tax_total=0;header.balance_due=Number(doc.total);}
+  else{header.order_no=number;header.order_date=new Date().toISOString().slice(0,10);}
+  const target=toInvoice?"sales_invoices":"sales_orders";
+  const lineTarget=toInvoice?"sales_invoice_lines":"sales_order_lines";
+  const parent=toInvoice?"sales_invoice_id":"sales_order_id";
+  const {data:saved,error:headerError}=await supabase.from(target).insert(header).select("id").single();
+  if(headerError){setError(headerError.message);setBusy(false);return;}
+  const newLines=sourceLines.map((l,i)=>({tenant_id:tenantId,[parent]:saved.id,line_no:i+1,item_id:(items.find(x=>x.name===l.description)?.id??null),description:l.description,quantity:l.quantity,unit_price:l.unit_price,tax_rate:l.tax_rate,line_total:l.line_total}));
+  const {error:lineError}=await supabase.from(lineTarget).insert(newLines);
+  if(lineError){await supabase.from(target).delete().eq("id",saved.id).eq("tenant_id",tenantId);setError("Conversion rolled back because the new document lines failed: "+lineError.message);}
+  else{setNotice(doc.number+" converted to "+number+". The new document remains draft until reviewed.");await load();}
+  setBusy(false);
+ }
  async function updateStatus(doc:Doc,status:string){
   if(!supabase||!tenantId)return;setBusy(true);setError("");setNotice("");
   const {error:e}=await supabase.from(config.table).update({status}).eq("id",doc.id).eq("tenant_id",tenantId);
@@ -86,6 +110,6 @@ export function SalesTransactions(){
    <label>Unit price<input required type="number" min="0" step="0.0001" value={draft.unit_price} onChange={e=>setDraft({...draft,unit_price:e.target.value})}/></label>
    <label>Tax rate (%)<input type="number" min="0" max="100" step="0.01" value={draft.tax_rate} onChange={e=>setDraft({...draft,tax_rate:e.target.value})}/></label>
   </div><p className="platform-footnote">Line total: {money(Number(draft.quantity||0)*Number(draft.unit_price||0)*(1+Number(draft.tax_rate||0)/100),draft.currency)}</p><button className="button button-gold" disabled={busy||!companies.length||!customers.length||!items.length}><Plus size={14}/> Save draft</button></form>
-  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Document</th><th>Customer</th><th>Date</th><th>Lines</th><th>Total</th><th>Status</th><th>Workflow</th></tr></thead><tbody>{docs.map(d=><tr key={d.id}><td><strong>{d.number}</strong><small>{companies.find(c=>c.id===d.company_id)?.name??"Company"}</small></td><td>{customers.find(c=>c.id===d.customer_id)?.name??"Customer"}</td><td>{d.date}</td><td>{lines.filter(l=>l.parent===d.id).map(l=>l.description+" × "+l.quantity).join(", ")||"—"}</td><td>{money(d.total,d.currency)}</td><td>{d.status}</td><td><select aria-label={"Update "+d.number+" status"} disabled={busy} value={d.status} onChange={e=>void updateStatus(d,e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{s}</option>)}</select></td></tr>)}{!docs.length&&<tr><td colSpan={7}>No {kind.toLowerCase()} recorded yet.</td></tr>}</tbody></table></div>
+  <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Document</th><th>Customer</th><th>Date</th><th>Lines</th><th>Total</th><th>Status</th><th>Workflow</th></tr></thead><tbody>{docs.map(d=><tr key={d.id}><td><strong>{d.number}</strong><small>{companies.find(c=>c.id===d.company_id)?.name??"Company"}</small></td><td>{customers.find(c=>c.id===d.customer_id)?.name??"Customer"}</td><td>{d.date}</td><td>{lines.filter(l=>l.parent===d.id).map(l=>l.description+" × "+l.quantity).join(", ")||"—"}</td><td>{money(d.total,d.currency)}</td><td>{d.status}</td><td><select aria-label={"Update "+d.number+" status"} disabled={busy} value={d.status} onChange={e=>void updateStatus(d,e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{s}</option>)}</select>{kind==="Quotations"&&d.status==="accepted"&&<button type="button" className="text-button" disabled={busy} onClick={()=>void convertDocument(d)}>Create order</button>}{kind==="Sales orders"&&d.status==="confirmed"&&<button type="button" className="text-button" disabled={busy} onClick={()=>void convertDocument(d)}>Create invoice</button>}</td></tr>)}{!docs.length&&<tr><td colSpan={7}>No {kind.toLowerCase()} recorded yet.</td></tr>}</tbody></table></div>
  </section>;
 }
