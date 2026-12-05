@@ -2,15 +2,16 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { BriefcaseBusiness, Plus, RefreshCw, Target, UserRound } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
+import { SalesTransactions } from "./SalesTransactions";
 
 type Company={id:string;name:string};
 type Customer={id:string;company_id:string|null;customer_code:string;name:string;email:string|null;phone:string|null;tax_number:string|null;credit_limit:number;status:string};
 type Lead={id:string;company_id:string|null;title:string;contact_name:string|null;email:string|null;phone:string|null;source:string|null;stage:string;estimated_value:number;currency:string;created_at:string};
 type Opportunity={id:string;company_id:string|null;customer_id:string|null;lead_id:string|null;name:string;stage:string;amount:number;currency:string;expected_close:string|null;created_at:string};
 
-export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Leads"|"Opportunities"}){
+export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Leads"|"Opportunities"|"Transactions"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities">(initialTab);
+ const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities"|"Transactions">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [customers,setCustomers]=useState<Customer[]>([]);
@@ -70,8 +71,9 @@ export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Lead
  return <section className="platform-workspace">
   <div className="platform-hero"><div><div className="project-kicker"><BriefcaseBusiness size={14}/> COMMERCIAL · SALES & CRM</div><h2>Sales & Customer Relationship Management</h2><p>Manage customer master records, lead pipeline and qualified commercial opportunities.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
   {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
-  <div className="platform-tabs">{(["Customers","Leads","Opportunities"] as const).map(t=><button key={t} className={tab===t?"platform-tab active":"platform-tab"} onClick={()=>setTab(t)}>{t==="Customers"?<UserRound size={15}/>:t==="Leads"?<BriefcaseBusiness size={15}/>:<Target size={15}/>} {t}</button>)}</div>
+  <div className="platform-tabs">{(["Customers","Leads","Opportunities","Transactions"] as const).map(t=><button key={t} className={tab===t?"platform-tab active":"platform-tab"} onClick={()=>setTab(t)}>{t==="Customers"?<UserRound size={15}/>:t==="Leads"?<BriefcaseBusiness size={15}/>:t==="Opportunities"?<Target size={15}/>:<BriefcaseBusiness size={15}/>} {t}</button>)}</div>
   <div className="supply-summary"><div><span>Customers</span><strong>{customers.length}</strong></div><div><span>Active customers</span><strong>{customers.filter(c=>c.status==="active").length}</strong></div><div><span>Open leads</span><strong>{leads.filter(l=>!["won","lost","converted"].includes(l.stage)).length}</strong></div><div><span>Opportunities</span><strong>{opportunities.length}</strong></div></div>
+  {tab==="Transactions"&&<SalesTransactions/>}
   {tab==="Customers"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Customer register</h3><p>Company-scoped customer identities and commercial credit limits.</p></div></div>
    <form className="platform-form" onSubmit={addCustomer}><strong>Add customer</strong><div className="platform-form-grid">
     <label>Company<select required value={customerDraft.company_id} onChange={e=>setCustomerDraft({...customerDraft,company_id:e.target.value})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -109,6 +111,6 @@ export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Lead
    </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Create opportunity</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Opportunity</th><th>Company</th><th>Customer / lead</th><th>Expected close</th><th>Amount</th><th>Stage</th></tr></thead><tbody>{opportunities.map(o=><tr key={o.id}><td><strong>{o.name}</strong></td><td>{companyName(o.company_id)}</td><td>{customers.find(c=>c.id===o.customer_id)?.name||leads.find(l=>l.id===o.lead_id)?.title||"—"}</td><td>{o.expected_close||"—"}</td><td>{money(Number(o.amount),o.currency)}</td><td><select value={o.stage} disabled={busy} onChange={e=>void updateStage("opportunities",o.id,e.target.value)}>{["qualification","proposal","negotiation","won","lost"].map(s=><option key={s} value={s}>{s}</option>)}</select></td></tr>)}{!opportunities.length&&<tr><td colSpan={6}>No opportunities recorded.</td></tr>}</tbody></table></div>
   </section>}
-  <p className="platform-footnote">Customer, lead and opportunity records are database-backed. Quotation/order/invoice line items, delivery, returns, credit notes, receipts and reconciled revenue posting remain in the next commercial transaction batch.</p>
+  <p className="platform-footnote">Customer, lead, opportunity and draft quotation/order/invoice records are database-backed. Delivery, returns, credit notes, receipts and reconciled revenue posting are separate workflow phases.</p>
  </section>;
 }
