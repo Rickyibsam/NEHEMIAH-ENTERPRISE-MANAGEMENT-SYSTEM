@@ -116,3 +116,17 @@ body{background:#dfe3e6}
 .platform-module span,.platform-module small{color:#d8dcdf!important}
 .platform-module .module-toggle{color:#fff!important}
 .platform-module .module-toggle.enabled{color:#fff!important}
+
+
+/* Keep every sidebar module label readable in its normal, unselected state. */
+.sidebar .nav-module-group > .nav-item:not(.active) {
+  color: #f4f4f2;
+}
+.sidebar .nav-module-group > .nav-item:not(.active) > span,
+.sidebar .nav-module-group > .nav-item:not(.active) > svg {
+  color: inherit;
+}
+.sidebar .nav-module-group > .nav-item:hover,
+.sidebar .nav-module-group > .nav-item:focus-visible {
+  color: #ffffff;
+}
