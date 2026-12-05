@@ -14,7 +14,7 @@ type Module = { module_key:string; name:string; category:string; description:str
 const currencyOptions=["USD","EUR","GBP","PKR","AED","SAR","CAD","AUD"];
 const emptyCompany={code:"",name:"",legal_name:"",tax_number:"",country_code:"",base_currency:"USD"};
 const emptyBranch={company_id:"",code:"",name:"",timezone:"UTC"};
-const emptyDepartment={company_id:"",code:"",name:""};
+const emptyDepartment={company_id:"",code:"",name:"",parent_id:""};
 
 export function PlatformCore({ initialTab="Companies & branches" }: { initialTab?:string }) {
   const {id:tenantId}=useTenant();
@@ -27,6 +27,8 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
   const [companyDraft,setCompanyDraft]=useState(emptyCompany);
   const [branchDraft,setBranchDraft]=useState(emptyBranch);
   const [departmentDraft,setDepartmentDraft]=useState(emptyDepartment);
+  const [editingDepartment,setEditingDepartment]=useState<string|null>(null);
+  const [departmentEdit,setDepartmentEdit]=useState({name:"",parent_id:""});
   const [editingCompany,setEditingCompany]=useState<string|null>(null);
   const [editingBranch,setEditingBranch]=useState<string|null>(null);
   const [companyEdit,setCompanyEdit]=useState({name:"",legal_name:"",tax_number:"",country_code:"",base_currency:"USD"});
@@ -81,13 +83,47 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
     setBusy(false);
   }
 
+  function departmentParentError(parentId:string,companyId:string|null,currentId?:string):string|null{
+    if(!parentId)return null;
+    let parent=departments.find(d=>d.id===parentId);
+    if(!parent||parent.company_id!==companyId)return "Choose a parent department within the same company scope.";
+    const visited=new Set<string>();
+    while(parent){
+      if(parent.id===currentId)return "This parent would create a circular department hierarchy.";
+      if(visited.has(parent.id))return "The selected department hierarchy already contains a cycle.";
+      visited.add(parent.id);
+      const nextId=parent.parent_id;
+      parent=departments.find(d=>d.id===nextId);
+    }
+    return null;
+  }
+
   async function addDepartment(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(!supabase)return;setBusy(true);setError("");setNotice("");
+    e.preventDefault();if(!supabase)return;
+    const parentError=departmentParentError(departmentDraft.parent_id,departmentDraft.company_id||null);
+    if(parentError){setError(parentError);return;}
+    setBusy(true);setError("");setNotice("");
     const {error:insertError}=await supabase.from("departments").insert({
       tenant_id:tenantId,company_id:departmentDraft.company_id||null,
-      code:departmentDraft.code.trim().toUpperCase(),name:departmentDraft.name.trim()
+      code:departmentDraft.code.trim().toUpperCase(),name:departmentDraft.name.trim(),
+      parent_id:departmentDraft.parent_id||null
     });
     if(insertError)setError(insertError.message);else{setDepartmentDraft(emptyDepartment);setNotice("Department created successfully.");await load();}
+    setBusy(false);
+  }
+
+  async function saveDepartment(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();if(!supabase||!editingDepartment)return;
+    const current=departments.find(d=>d.id===editingDepartment);
+    if(!current){setError("The department could not be found. Refresh and try again.");return;}
+    const parentError=departmentParentError(departmentEdit.parent_id,current.company_id,editingDepartment);
+    if(parentError){setError(parentError);return;}
+    setBusy(true);setError("");setNotice("");
+    const {error:updateError}=await supabase.from("departments").update({
+      name:departmentEdit.name.trim(),parent_id:departmentEdit.parent_id||null
+    }).eq("id",editingDepartment).eq("tenant_id",tenantId);
+    if(updateError)setError(updateError.message);
+    else{setEditingDepartment(null);setNotice("Department updated successfully.");await load();}
     setBusy(false);
   }
 
@@ -137,6 +173,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
   }
 
   const companyName=(id:string|null)=>companies.find(c=>c.id===id)?.name??"All companies";
+  const departmentName=(id:string|null)=>departments.find(d=>d.id===id)?.name??"Top level";
   const tabs=[{name:"Companies & branches",icon:Building2},{name:"Departments",icon:Layers3},{name:"Roles & permissions",icon:ShieldCheck},{name:"Module activation",icon:ToggleLeft}];
 
   return <section className="platform-core">
@@ -168,13 +205,14 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
           <div className="platform-record-list">{branches.map(b=><article className="platform-record" key={b.id}><div><strong>{b.name}</strong><span>{b.code} · {companyName(b.company_id)}</span><small>{b.timezone??"Timezone not set"}</small>{editingBranch===b.id&&<form className="platform-form" onSubmit={saveBranch}><div className="platform-form-grid"><label>Branch name<input required value={branchEdit.name} onChange={e=>setBranchEdit({...branchEdit,name:e.target.value})}/></label><label>Time zone<input value={branchEdit.timezone} onChange={e=>setBranchEdit({...branchEdit,timezone:e.target.value})}/></label></div><button className="button button-gold" disabled={busy}>Save changes</button><button type="button" className="button button-light" onClick={()=>setEditingBranch(null)}>Cancel</button></form>}</div><div className="platform-record-actions"><span className={b.is_active?"record-state active":"record-state"}>{b.is_active?"Active":"Inactive"}</span><button type="button" className="button button-light" disabled={busy} onClick={()=>{setEditingBranch(b.id);setBranchEdit({name:b.name,timezone:b.timezone??"UTC"});}}>Edit</button><button type="button" className="button button-light" disabled={busy} onClick={()=>void setBranchActive(b)}>{b.is_active?"Deactivate":"Reactivate"}</button></div></article>)}{!branches.length&&<p className="empty-state">No branch records found for this workspace.</p>}</div>
         </section>
       </div>}
-      {tab==="Departments"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Departments</h3><p>Organize teams and reporting structures by company.</p></div></div>
+      {tab==="Departments"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Department hierarchy</h3><p>Build reporting structures with top-level departments and nested teams. Parent departments must use the same company scope.</p></div></div>
         <form className="platform-form" onSubmit={addDepartment}><strong>Create department</strong><div className="platform-form-grid">
-          <label>Company scope<select value={departmentDraft.company_id} onChange={e=>setDepartmentDraft({...departmentDraft,company_id:e.target.value})}><option value="">All companies</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-          <label>Department code<input required value={departmentDraft.code} onChange={e=>setDepartmentDraft({...departmentDraft,code:e.target.value})} placeholder="FIN"/></label>
-          <label>Department name<input required value={departmentDraft.name} onChange={e=>setDepartmentDraft({...departmentDraft,name:e.target.value})} placeholder="Finance"/></label>
+          <label>Company scope<select value={departmentDraft.company_id} onChange={e=>setDepartmentDraft({...departmentDraft,company_id:e.target.value,parent_id:""})}><option value="">All companies</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+          <label>Department code<input required maxLength={30} value={departmentDraft.code} onChange={e=>setDepartmentDraft({...departmentDraft,code:e.target.value})} placeholder="FIN"/></label>
+          <label>Department name<input required minLength={2} value={departmentDraft.name} onChange={e=>setDepartmentDraft({...departmentDraft,name:e.target.value})} placeholder="Finance"/></label>
+          <label>Parent department<select value={departmentDraft.parent_id} onChange={e=>setDepartmentDraft({...departmentDraft,parent_id:e.target.value})}><option value="">No parent (top level)</option>{departments.filter(d=>d.company_id===(departmentDraft.company_id||null)).map(d=><option key={d.id} value={d.id}>{d.name} · {d.code}</option>)}</select></label>
         </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Create department</button></form>
-        <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Department</th><th>Code</th><th>Company scope</th></tr></thead><tbody>{departments.map(d=><tr key={d.id}><td><strong>{d.name}</strong></td><td>{d.code}</td><td>{companyName(d.company_id)}</td></tr>)}</tbody></table></div>
+        <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Department</th><th>Code</th><th>Company scope</th><th>Reports to</th><th>Action</th></tr></thead><tbody>{departments.map(d=><tr key={d.id}><td><strong>{d.name}</strong>{editingDepartment===d.id&&<form className="platform-form" onSubmit={saveDepartment}><label>Department name<input required minLength={2} value={departmentEdit.name} onChange={e=>setDepartmentEdit({...departmentEdit,name:e.target.value})}/></label><label>Parent department<select value={departmentEdit.parent_id} onChange={e=>setDepartmentEdit({...departmentEdit,parent_id:e.target.value})}><option value="">No parent (top level)</option>{departments.filter(parent=>parent.company_id===d.company_id&&parent.id!==d.id).map(parent=><option key={parent.id} value={parent.id}>{parent.name} · {parent.code}</option>)}</select></label><div className="platform-record-actions"><button className="button button-gold" disabled={busy}>Save</button><button type="button" className="button button-light" onClick={()=>setEditingDepartment(null)}>Cancel</button></div></form>}</td><td>{d.code}</td><td>{companyName(d.company_id)}</td><td>{departmentName(d.parent_id)}</td><td><button type="button" className="button button-light" disabled={busy} onClick={()=>{setEditingDepartment(d.id);setDepartmentEdit({name:d.name,parent_id:d.parent_id??""});setError("");setNotice("");}}>Edit</button></td></tr>)}</tbody></table></div>
         {!departments.length&&<p className="empty-state">No departments created yet.</p>}
       </section>}
       {tab==="Roles & permissions"&&<RoleAdministration tenantId={tenantId} roles={roles} companies={companies} branches={branches} onChanged={()=>void load()}/>}
