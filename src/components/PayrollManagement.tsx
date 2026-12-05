@@ -55,7 +55,7 @@ export function PayrollManagement(){
  function printPayslips(run:Run){
   const runItems=items.filter(i=>i.payroll_run_id===run.id);
   if(!runItems.length){setError("No employee payroll lines exist for this run.");return;}
-  const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]||ch));
+  const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g, ch => { if(ch==="&") return "&amp;"; if(ch==="<") return "&lt;"; if(ch===">") return "&gt;"; if(ch==='"') return "&quot;"; return "&#39;"; });
   const sheets=runItems.map(item=>{
    const detail=item.details||{};const base=Number(detail.base_salary||0);const allowances=Number(detail.allowances||0);
    return '<article class="slip"><h1>'+esc(companies.find(x=>x.id===run.company_id)?.name||"Company")+'</h1><h2>Employee Payslip</h2><p>Period: '+esc(run.period_start)+' to '+esc(run.period_end)+' · Employee: '+esc(employeeName(item.employee_id))+'</p><table><tr><th>Pay component</th><th>Amount ('+esc(run.currency)+')</th></tr><tr><td>Base salary</td><td>'+base.toFixed(2)+'</td></tr><tr><td>Allowances</td><td>'+allowances.toFixed(2)+'</td></tr><tr><td>Gross pay</td><td>'+Number(item.gross).toFixed(2)+'</td></tr><tr><td>Deductions</td><td>'+Number(item.deductions).toFixed(2)+'</td></tr><tr><th>Net pay</th><th>'+Number(item.net).toFixed(2)+'</th></tr></table><p class="note">Generated from approved NEHEMIAH ERP payroll records. Statutory tax calculations are not configured.</p></article>';
