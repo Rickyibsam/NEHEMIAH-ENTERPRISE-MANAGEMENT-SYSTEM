@@ -92,7 +92,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
       if(parent.id===currentId)return "This parent would create a circular department hierarchy.";
       if(visited.has(parent.id))return "The selected department hierarchy already contains a cycle.";
       visited.add(parent.id);
-      const nextId=parent.parent_id;
+      const nextId: string | null = parent.parent_id;
       parent=departments.find(d=>d.id===nextId);
     }
     return null;
