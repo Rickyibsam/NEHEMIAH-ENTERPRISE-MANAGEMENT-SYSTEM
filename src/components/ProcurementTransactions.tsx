@@ -29,6 +29,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const [req,setReq]=useState({company_id:"",required_date:"",purpose:""});
  const [po,setPo]=useState({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});
  const [receipt,setReceipt]=useState({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0"});
+ const [quarantineDraft,setQuarantineDraft]=useState({item_id:"",warehouse_id:"",quantity:"1"});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
@@ -63,6 +64,16 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   const no=`PR-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${Math.random().toString(36).slice(2,5).toUpperCase()}`;
   const {error:insertError}=await supabase.from("purchase_requisitions").insert({tenant_id:tenantId,company_id:req.company_id||null,requisition_no:no,required_date:req.required_date||null,purpose:req.purpose.trim()||null,status:"submitted"});
   if(insertError)setError(insertError.message);else{setReq({company_id:"",required_date:"",purpose:""});setNotice("Purchase requisition submitted.");await load();}setBusy(false);
+ }
+ async function releaseQuarantinedStock(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!supabase||!tenantId)return;
+  const qty=Number(quarantineDraft.quantity);
+  const balance=stock.find(s=>s.item_id===quarantineDraft.item_id&&s.warehouse_id===quarantineDraft.warehouse_id);
+  if(!balance||!Number.isFinite(qty)||qty<=0||qty>Number(balance.quantity_quarantined)){setError("Release quantity must be positive and cannot exceed quarantined stock.");return;}
+  setBusy(true);setError("");setNotice("");
+  const {error:e1}=await supabase.from("stock_movements").insert({tenant_id:tenantId,item_id:quarantineDraft.item_id,warehouse_id:quarantineDraft.warehouse_id,movement_type:"quarantine_release",quantity:qty,unit_cost:balance.average_cost,reference_type:"quarantine_release",notes:"Quality-approved release from quarantine"});
+  if(e1)setError(e1.message);else{setNotice("Quarantined stock released to available inventory.");setQuarantineDraft({item_id:"",warehouse_id:"",quantity:"1"});await load();}
+  setBusy(false);
  }
  async function createSupplierReturn(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;
