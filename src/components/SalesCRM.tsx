@@ -11,6 +11,7 @@ type Opportunity={id:string;company_id:string|null;customer_id:string|null;lead_
 export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Leads"|"Opportunities"}){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [customers,setCustomers]=useState<Customer[]>([]);
  const [leads,setLeads]=useState<Lead[]>([]);
