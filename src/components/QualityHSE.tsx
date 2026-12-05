@@ -12,6 +12,7 @@ const tabs:Tab[]=["Inspections","HSE incidents","Corrective actions","Risk asses
 export function QualityHSE({initialTab="Inspections"}:{initialTab?:Tab}){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<Tab>(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [branches,setBranches]=useState<Branch[]>([]);
  const [rows,setRows]=useState<Row[]>([]);
