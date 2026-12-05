@@ -58,7 +58,7 @@ function DashboardApp() {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [period, setPeriod] = useState("This month");
-  const [financeSection, setFinanceSection] = useState("Banking, Tax & Currency Masters");
+  const financeSection = "Banking, Tax & Currency Masters";
   const [activeSubmodule, setActiveSubmodule] = useState("");
   useEffect(() => {
     let mounted = true;
