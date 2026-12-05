@@ -7,13 +7,13 @@ type Company={id:string;name:string};
 type Asset={id:string;company_id:string|null;asset_code:string;name:string;category:string|null;acquisition_date:string|null;acquisition_cost:number;currency:string;useful_life_months:number;depreciation_method:string;residual_value:number;location:string|null;status:string};
 type Maintenance={id:string;asset_id:string;maintenance_date:string;maintenance_type:string;description:string|null;cost:number;next_due_date:string|null;status:string};
 
-export function AssetsMaintenance({initialTab="Assets"}:{initialTab?:"Assets"|"Maintenance"}){
+export function AssetsMaintenance({initialTab="Assets"}:{initialTab?:"Assets"|"Maintenance"|"Depreciation"}){
  const {id:tenantId}=useTenant();
  const [companies,setCompanies]=useState<Company[]>([]);
  const [assets,setAssets]=useState<Asset[]>([]);
  const [maintenance,setMaintenance]=useState<Maintenance[]>([]);
  const [selectedAsset,setSelectedAsset]=useState("");
- const [tab,setTab]=useState<"Assets"|"Maintenance">(initialTab);
+ const [tab,setTab]=useState<"Assets"|"Maintenance"|"Depreciation">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
  const [draft,setDraft]=useState({company_id:"",asset_code:"",name:"",category:"equipment",acquisition_date:"",acquisition_cost:"0",currency:"USD",useful_life_months:"60",depreciation_method:"straight_line",residual_value:"0",location:""});
  const [maintDraft,setMaintDraft]=useState({asset_id:"",maintenance_date:new Date().toISOString().slice(0,10),maintenance_type:"preventive",description:"",cost:"0",next_due_date:""});
@@ -67,7 +67,7 @@ export function AssetsMaintenance({initialTab="Assets"}:{initialTab?:"Assets"|"M
  return <section className="platform-workspace">
   <div className="platform-hero"><div><div className="project-kicker"><Building2 size={14}/> OPERATIONS · FIXED ASSETS</div><h2>Fixed Assets & Maintenance</h2><p>Register owned assets, track acquisition values and useful lives, and maintain service history.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
   {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
-  <div className="platform-tabs"><button className={tab==="Assets"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Assets")}><Building2 size={15}/> Assets</button><button className={tab==="Maintenance"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Maintenance")}><Wrench size={15}/> Maintenance</button></div>
+  <div className="platform-tabs"><button className={tab==="Assets"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Assets")}><Building2 size={15}/> Assets</button><button className={tab==="Maintenance"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Maintenance")}><Wrench size={15}/> Maintenance</button><button className={tab==="Depreciation"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Depreciation")}><Building2 size={15}/> Depreciation</button></div>
   <div className="supply-summary"><div><span>Registered assets</span><strong>{assets.length}</strong></div><div><span>Active assets</span><strong>{assets.filter(a=>a.status==="active").length}</strong></div><div><span>Maintenance records</span><strong>{maintenance.length}</strong></div><div><span>Asset acquisition value</span><strong>{money(assets.reduce((s,a)=>s+Number(a.acquisition_cost),0),assets[0]?.currency||"USD")}</strong></div></div>
   {tab==="Assets"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Fixed asset register</h3><p>Acquisition, ownership, useful life and estimated depreciation basis.</p></div></div>
    <form className="platform-form" onSubmit={addAsset}><strong>Register asset</strong><div className="platform-form-grid">
@@ -95,6 +95,17 @@ export function AssetsMaintenance({initialTab="Assets"}:{initialTab?:"Assets"|"M
     <label>Next due date<input type="date" value={maintDraft.next_due_date} onChange={e=>setMaintDraft({...maintDraft,next_due_date:e.target.value})}/></label>
    </div><button className="button button-gold" disabled={busy||!assets.length}><Plus size={14}/> Add maintenance</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Asset</th><th>Date</th><th>Type</th><th>Description</th><th>Cost</th><th>Next due</th><th>Status</th><th>Action</th></tr></thead><tbody>{activeMaintenance.map(m=><tr key={m.id}><td>{assets.find(a=>a.id===m.asset_id)?.name||"Asset"}</td><td>{m.maintenance_date}</td><td>{m.maintenance_type}</td><td>{m.description||"—"}</td><td>{money(Number(m.cost),assets.find(a=>a.id===m.asset_id)?.currency||"USD")}</td><td>{m.next_due_date||"—"}</td><td>{m.status}</td><td><button className="text-button" disabled={busy} onClick={()=>void updateMaintenance(m,m.status==="completed"?"scheduled":"completed")}>{m.status==="completed"?"Reopen":"Complete"}</button></td></tr>)}{!activeMaintenance.length&&<tr><td colSpan={8}>No maintenance records found.</td></tr>}</tbody></table></div>
+  </section>}
+  {tab==="Depreciation"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Depreciation schedule preview</h3><p>Monthly straight-line estimates using acquisition date, cost, residual value and useful life. This view does not post journals.</p></div></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Asset</th><th>Method</th><th>Depreciable basis</th><th>Monthly charge</th><th>Months elapsed</th><th>Accumulated estimate</th><th>Net book value</th></tr></thead><tbody>{assets.map(a=>{
+    const cost=Number(a.acquisition_cost),residual=Number(a.residual_value),life=Math.max(1,Number(a.useful_life_months)||1);
+    const supported=a.depreciation_method==="straight_line"&&!!a.acquisition_date;
+    const start=a.acquisition_date?new Date(a.acquisition_date+"T00:00:00Z"):null;const now=new Date();
+    const elapsed=start?Math.max(0,Math.min(life,(now.getUTCFullYear()-start.getUTCFullYear())*12+(now.getUTCMonth()-start.getUTCMonth())+(now.getUTCDate()>=start.getUTCDate()?1:0))):0;
+    const basis=Math.max(0,cost-residual),monthly=supported?basis/life:0,accumulated=Math.min(basis,monthly*elapsed),nbv=Math.max(residual,cost-accumulated);
+    return <tr key={a.id}><td><strong>{a.name}</strong><small>{a.asset_code}</small></td><td>{a.depreciation_method}</td><td>{money(basis,a.currency)}</td><td>{supported?money(monthly,a.currency):"Configure method/date"}</td><td>{supported?elapsed:"—"}</td><td>{supported?money(accumulated,a.currency):"—"}</td><td>{supported?money(nbv,a.currency):"—"}</td></tr>;
+   })}{!assets.length&&<tr><td colSpan={7}>No assets available for depreciation preview.</td></tr>}</tbody></table></div>
+   <p className="platform-footnote">This schedule is an indicative estimate only. It does not account for partial-period conventions, impairment, revaluation, tax depreciation or journal posting. Only straight-line assets with an acquisition date are calculated.</p>
   </section>}
   <p className="platform-footnote">Asset register and maintenance history are database-backed. Depreciation shown here is an indicative straight-line estimate only; posting schedules, impairment, disposals and statutory asset accounting remain separate controlled finance workflows.</p>
  </section>;
