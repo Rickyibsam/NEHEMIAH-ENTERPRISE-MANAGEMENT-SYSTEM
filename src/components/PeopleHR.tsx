@@ -10,9 +10,9 @@ type Employee={id:string;person_id:string;employee_no:string;job_title:string|nu
 type Attendance={id:string;employee_id:string;work_date:string;check_in:string|null;check_out:string|null;status:string;notes:string|null};
 type Leave={id:string;employee_id:string;leave_type:string;start_date:string;end_date:string;reason:string|null;status:string;created_at:string};
 
-export function PeopleHR(){
+export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Attendance"|"Leave"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Employees"|"Attendance"|"Leave">("Employees");
+ const [tab,setTab]=useState<"Employees"|"Attendance"|"Leave">(initialTab);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [branches,setBranches]=useState<Branch[]>([]);
  const [departments,setDepartments]=useState<Department[]>([]);
