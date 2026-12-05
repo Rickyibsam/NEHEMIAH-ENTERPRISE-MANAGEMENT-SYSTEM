@@ -58,7 +58,7 @@ function DashboardApp() {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [period, setPeriod] = useState("This month");
-  const financeSection = "Banking, Tax & Currency Masters";
+  const [financeSection, setFinanceSection] = useState("Banking, Tax & Currency Masters");
   const [activeSubmodule, setActiveSubmodule] = useState("");
   useEffect(() => {
     let mounted = true;
@@ -104,6 +104,11 @@ function DashboardApp() {
           <div className="section-heading"><div><h2>Enterprise modules</h2><p>Your connected business capabilities</p></div><button className="text-button" onClick={() => select("Module centre")}>Explore all modules <ArrowUpRight size={14}/></button></div>
           <div className="module-grid">{modules.slice(0,4).map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.route)}/>)}</div>
         </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : ["Finance","Finance & Accounting"].includes(active) ? <>
+          <div className="platform-tabs" role="tablist" aria-label="Finance workspaces">
+            {["Banking, Tax & Currency Masters","Journal Entry & Posting","Customer Receipts & Supplier Payments","Budget & Cost Control"].map(section =>
+              <button key={section} type="button" role="tab" aria-selected={financeSection===section} className={financeSection===section?"platform-tab active":"platform-tab"} onClick={()=>setFinanceSection(section)}>{section}</button>
+            )}
+          </div>
           {financeSection==="Banking, Tax & Currency Masters" ? <FinanceMasterData /> :
            financeSection==="Journal Entry & Posting" ? <><FinanceFoundation /><FinanceTransactions /></> :
            financeSection==="Customer Receipts & Supplier Payments" ? <FinanceSettlements /> :
