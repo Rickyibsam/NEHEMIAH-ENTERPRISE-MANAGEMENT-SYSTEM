@@ -95,3 +95,9 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - Draft budgets require finance approval; approved budgets and their allocation lines are locked.
 - Budget-versus-actual compares approved budget allocations with posted expense-account journal activity in the same company/branch and currency context.
 - Forecasting, commitment accounting for open purchase orders, rolling forecasts and variance commentary remain follow-up scope.
+
+
+## Department hierarchy UI — review pending
+- The Platform Core department workspace supports parent-department selection, department rename and reporting-line edits.
+- The UI validates same-company parent selection and rejects circular parent chains.
+- Database-level enforcement of same-tenant/company parent relationships and runtime multi-company tests remain required before this capability is marked complete.
