@@ -11,6 +11,7 @@ import { PeopleHR } from "./components/PeopleHR";
 import { SalesCRM } from "./components/SalesCRM";
 import { AssetsMaintenance } from "./components/AssetsMaintenance";
 import { FinanceTransactions } from "./components/FinanceTransactions";
+import { BankReconciliation } from "./components/BankReconciliation";
 import { FinanceSettlements } from "./components/FinanceSettlements";
 import { FinanceMasterData } from "./components/FinanceMasterData";
 import { ReportsAnalytics } from "./components/ReportsAnalytics";
@@ -106,14 +107,14 @@ function DashboardApp() {
           <div className="module-grid">{modules.slice(0,4).map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.route)}/>)}</div>
         </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : ["Finance","Finance & Accounting"].includes(active) ? <>
           <div className="platform-tabs" role="tablist" aria-label="Finance workspaces">
-            {["Banking, Tax & Currency Masters","Journal Entry & Posting","Customer Receipts & Supplier Payments","Budget & Cost Control"].map(section =>
+            {["Banking, Tax & Currency Masters","Journal Entry & Posting","Customer Receipts & Supplier Payments","Bank Reconciliation","Budget & Cost Control"].map(section =>
               <button key={section} type="button" role="tab" aria-selected={financeSection===section} className={financeSection===section?"platform-tab active":"platform-tab"} onClick={()=>setFinanceSection(section)}>{section}</button>
             )}
           </div>
           {financeSection==="Banking, Tax & Currency Masters" ? <FinanceMasterData /> :
            financeSection==="Journal Entry & Posting" ? <><FinanceFoundation /><FinanceTransactions /></> :
            financeSection==="Customer Receipts & Supplier Payments" ? <FinanceSettlements /> :
-           <BudgetControl />}
+           financeSection==="Bank Reconciliation" ? <BankReconciliation /> : <BudgetControl />}
         </> : active === "Procurement" ? (activeSubmodule === "Suppliers" ? <SupplyChainFoundation initialTab="Procurement" /> : <ProcurementTransactions initialTab={activeSubmodule === "Purchase requisitions" ? "Requisitions" : activeSubmodule === "Goods receipts" ? "Goods receipts" : "Purchase orders"} />) : active === "Inventory" ? (activeSubmodule === "Items & warehouses" ? <SupplyChainFoundation initialTab="Inventory" /> : <ProcurementTransactions initialTab="Stock ledger" />) : active === "Projects" ? (activeSubmodule === "BOQ & cost control" ? <ProjectControls initialTab="BOQ" /> : <ProjectWorkspace />) : active === "People" ? <PeopleHR initialTab={activeSubmodule as "Employees" | "Attendance" | "Leave"} /> : active === "Payroll" ? <PayrollManagement /> : active === "Sales & CRM" ? <SalesCRM initialTab={activeSubmodule as "Customers" | "Leads" | "Opportunities"} /> : active === "Assets & Maintenance" ? <AssetsMaintenance initialTab={activeSubmodule === "Depreciation" ? "Depreciation" : activeSubmodule === "Fixed assets" ? "Assets" : "Maintenance"} /> : active === "Quality & HSE" ? <QualityHSE initialTab={activeSubmodule as "Inspections" | "HSE incidents" | "Corrective actions" | "Risk assessments"} /> : ["Reports","Reports & Analytics"].includes(active) ? <ReportsAnalytics /> : active === "Access & security" && activeSubmodule === "Audit logs" ? <GovernanceHub initialTab="Audit logs" /> : ["Approvals","Documents","Notifications"].includes(active) ? <GovernanceHub initialTab={active==="Documents"?"Documents":active==="Notifications"?"Notifications":"Approvals"} /> : active === "Settings" ? <SettingsHub /> : active === "Access & security" ? <><PlatformCore key={active} initialTab="Roles & permissions" /><GovernanceHub initialTab="Audit logs" /></> : active === "Companies & branches" ? <PlatformCore key={active} initialTab={activeSubmodule === "Branches" ? "Branches" : "Companies"} /> : <section className="panel placeholder-panel"><div className="placeholder-icon"><Sparkles size={24}/></div><h2>{active}</h2><p>This workspace area is part of the modular NEHEMIAH ERP foundation. Its business workflows will be connected as the module is implemented.</p><span className="preview-label">FOUNDATION PREVIEW</span></section>}
         <footer className="footer"><span>© 2026 NEHEMIAH ERP</span><span>A NOSHAAB TECH Product</span><span><Globe2 size={13}/> Enterprise workspace</span></footer>
       </div>
