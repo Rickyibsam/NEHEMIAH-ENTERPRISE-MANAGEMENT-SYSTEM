@@ -13,6 +13,7 @@ type Notification={id:string;title:string;body:string|null;notification_type:str
 export function GovernanceHub({initialTab="Approvals"}:{initialTab?:"Approvals"|"Documents"|"Notifications"}){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Approvals"|"Documents"|"Notifications">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);const [branches,setBranches]=useState<Branch[]>([]);const [approvals,setApprovals]=useState<Approval[]>([]);const [actions,setActions]=useState<Action[]>([]);const [documents,setDocuments]=useState<Document[]>([]);const [notifications,setNotifications]=useState<Notification[]>([]);
  const [request,setRequest]=useState({company_id:"",branch_id:"",module_key:"finance",record_table:"journal_entries",record_id:"",reason:""});
  const [doc,setDoc]=useState({company_id:"",document_no:"",title:"",document_type:"policy",revision:"A",storage_path:"",classification:"internal"});
