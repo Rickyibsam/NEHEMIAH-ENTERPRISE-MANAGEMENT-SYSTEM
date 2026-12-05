@@ -14,6 +14,7 @@ export function AssetsMaintenance({initialTab="Assets"}:{initialTab?:"Assets"|"M
  const [maintenance,setMaintenance]=useState<Maintenance[]>([]);
  const [selectedAsset,setSelectedAsset]=useState("");
  const [tab,setTab]=useState<"Assets"|"Maintenance">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [draft,setDraft]=useState({company_id:"",asset_code:"",name:"",category:"equipment",acquisition_date:"",acquisition_cost:"0",currency:"USD",useful_life_months:"60",depreciation_method:"straight_line",residual_value:"0",location:""});
  const [maintDraft,setMaintDraft]=useState({asset_id:"",maintenance_date:new Date().toISOString().slice(0,10),maintenance_type:"preventive",description:"",cost:"0",next_due_date:""});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
