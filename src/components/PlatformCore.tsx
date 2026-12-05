@@ -19,6 +19,7 @@ const emptyDepartment={company_id:"",code:"",name:""};
 export function PlatformCore({ initialTab="Companies & branches" }: { initialTab?:string }) {
   const {id:tenantId}=useTenant();
   const [tab,setTab]=useState(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
   const [companies,setCompanies]=useState<Company[]>([]);
   const [branches,setBranches]=useState<Branch[]>([]);
   const [departments,setDepartments]=useState<Department[]>([]);
