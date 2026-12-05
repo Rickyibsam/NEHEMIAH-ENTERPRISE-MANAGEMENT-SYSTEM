@@ -4,13 +4,14 @@ import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 
 type ReportRow={module:string;metric:string;value:string;detail:string};
+type StatementRow={account_id:string;code:string;name:string;type:string;currency:string;debit:number;credit:number;balance:number};
 type Snapshot={companies:number;branches:number;customers:number;leads:number;opportunities:number;projects:number;activeProjects:number;tasks:number;employees:number;attendance:number;pendingLeave:number;assets:number;purchaseOrders:number;postedReceipts:number;stockPositions:number;postedJournals:number;debits:number;credits:number;invoices:number;receivables:string;payables:string};
 
 const empty:Snapshot={companies:0,branches:0,customers:0,leads:0,opportunities:0,projects:0,activeProjects:0,tasks:0,employees:0,attendance:0,pendingLeave:0,assets:0,purchaseOrders:0,postedReceipts:0,stockPositions:0,postedJournals:0,debits:0,credits:0,invoices:0,receivables:"0",payables:"0"};
 
 export function ReportsAnalytics(){
  const {id:tenantId}=useTenant();
- const [data,setData]=useState<Snapshot>(empty);const [rows,setRows]=useState<ReportRow[]>([]);
+ const [data,setData]=useState<Snapshot>(empty);const [rows,setRows]=useState<ReportRow[]>([]);const [statementRows,setStatementRows]=useState<StatementRow[]>([]);const [statementTab,setStatementTab]=useState<"Profit & Loss"|"Balance Sheet"|"Trial Balance">("Profit & Loss");
  const [currency,setCurrency]=useState("USD");const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [refreshed,setRefreshed]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
@@ -29,13 +30,14 @@ export function ReportsAnalytics(){
    supabase.from("purchase_orders").select("id,status").eq("tenant_id",tenantId),
    supabase.from("goods_receipts").select("id,status").eq("tenant_id",tenantId),
    supabase.from("stock_balances").select("item_id,quantity_on_hand").eq("tenant_id",tenantId),
-   supabase.from("journal_entries").select("id,status").eq("tenant_id",tenantId),
-   supabase.from("journal_lines").select("journal_entry_id,debit,credit").eq("tenant_id",tenantId),
+   supabase.from("journal_entries").select("id,status,entry_date,company_id,currency").eq("tenant_id",tenantId),
+   supabase.from("journal_lines").select("journal_entry_id,account_id,debit,credit,currency").eq("tenant_id",tenantId),
+   supabase.from("accounts").select("id,account_code,name,account_type,currency").eq("tenant_id",tenantId).eq("is_active",true),
    supabase.from("sales_invoices").select("id,balance_due,currency").eq("tenant_id",tenantId),
    supabase.from("supplier_bills").select("id,balance_due,currency").eq("tenant_id",tenantId)
   ]);
   const failed=results.find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  const [co,br,cu,le,op,pr,pt,em,at,lv,fa,po,gr,st,je,jl,si,sb]=results;
+  const [co,br,cu,le,op,pr,pt,em,at,lv,fa,po,gr,st,je,jl,ac,si,sb]=results;
   const snap:Snapshot={
    ...empty,companies:co.data?.length??0,branches:br.data?.length??0,customers:cu.data?.length??0,leads:le.data?.length??0,opportunities:op.data?.length??0,
    projects:pr.data?.length??0,activeProjects:pr.data?.filter(x=>["in_progress","planning"].includes(x.status)).length??0,
@@ -50,6 +52,19 @@ export function ReportsAnalytics(){
    payables:(()=>{const map=new Map<string,number>();(sb.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.balance_due)));return [...map].map(([c,v])=>c+" "+v.toFixed(2)).join(" · ")||"0";})()
   };
   setData(snap);setCurrency(co.data?.[0]?.base_currency||"USD");
+  const postedEntries=new Map((je.data??[]).filter(x=>x.status==="posted").map(x=>[x.id,x]));
+  const accountMap=new Map((ac.data??[]).map(x=>[x.id,x]));
+  const aggregate=new Map<string,StatementRow>();
+  (jl.data??[]).forEach(line=>{
+   const entry=postedEntries.get(line.journal_entry_id);const account=accountMap.get(line.account_id);
+   if(!entry||!account)return;
+   const code=line.currency||entry.currency||account.currency||"UNK";const key=account.id+"|"+code;
+   const current=aggregate.get(key)??{account_id:account.id,code:account.account_code,name:account.name,type:account.account_type,currency:code,debit:0,credit:0,balance:0};
+   current.debit+=Number(line.debit);current.credit+=Number(line.credit);
+   current.balance=["asset","expense"].includes(account.account_type)?current.debit-current.credit:current.credit-current.debit;
+   aggregate.set(key,current);
+  });
+  setStatementRows([...aggregate.values()].sort((a,b)=>a.type.localeCompare(b.type)||a.code.localeCompare(b.code)||a.currency.localeCompare(b.currency)));
   const assetValueByCurrency=(()=>{const map=new Map<string,number>();(fa.data??[]).forEach(x=>map.set(x.currency||"UNK",(map.get(x.currency||"UNK")||0)+Number(x.acquisition_cost)));return [...map].map(([code,value])=>code+" "+value.toFixed(2)).join(" · ")||"0.00";})();
   setRows([
    {module:"Organization",metric:"Companies",value:String(snap.companies),detail:`${snap.branches} branches`},
@@ -83,6 +98,11 @@ export function ReportsAnalytics(){
   <div className="platform-hero"><div><div className="project-kicker"><FileBarChart size={14}/> INSIGHTS · LIVE REPORTING</div><h2>Reports & Analytics</h2><p>Live operational summaries sourced from authorized Supabase records. Amounts remain in their stored currencies unless explicitly stated.</p></div><div className="welcome-actions"><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button><button className="button button-gold" onClick={exportCsv} disabled={!rows.length}><Download size={14}/> Export CSV</button></div></div>
   {error&&<div className="platform-alert error">{error}</div>}
   <div className="stat-grid">{cards.map(c=><article className="stat-card" key={c.label}><div className="stat-top"><span>{c.label}</span></div><div className="stat-value">{c.value}</div><div className="stat-foot"><span>{c.detail}</span></div></article>)}</div>
+  <section className="panel platform-panel"><div className="panel-heading"><div><h3>Financial statements · posted ledger</h3><p>Account balances are calculated only from posted journal lines and remain separated by currency.</p></div></div>
+   <div className="platform-tabs">{(["Profit & Loss","Balance Sheet","Trial Balance"] as const).map(t=><button type="button" key={t} className={statementTab===t?"platform-tab active":"platform-tab"} onClick={()=>setStatementTab(t)}>{t}</button>)}</div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Account</th><th>Type</th><th>Currency</th><th>Debits</th><th>Credits</th><th>Balance</th></tr></thead><tbody>{statementRows.filter(r=>statementTab==="Profit & Loss"?["income","expense"].includes(r.type):statementTab==="Balance Sheet"?["asset","liability","equity"].includes(r.type):true).map(r=><tr key={r.account_id+r.currency}><td><strong>{r.code}</strong><small>{r.name}</small></td><td>{r.type}</td><td>{r.currency}</td><td>{r.debit.toFixed(2)}</td><td>{r.credit.toFixed(2)}</td><td>{r.balance.toFixed(2)}</td></tr>)}{!statementRows.length&&<tr><td colSpan={6}>No posted journal balances are available.</td></tr>}</tbody></table></div>
+   <p className="platform-footnote">These are lifetime ledger balances, not period-filtered statements. Income and expense values are not consolidated across currencies. Closing entries, retained earnings and period-specific P&amp;L need a defined fiscal close process.</p>
+  </section>
   <section className="panel platform-panel"><div className="panel-heading"><div><h3>Operational report register</h3><p>Values are calculated from live tenant-visible tables; blank modules are shown as zero, not demo estimates.</p></div><span className="record-state active">{loading?"Refreshing":"Live data"}</span></div>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Module</th><th>Metric</th><th>Value</th><th>Detail</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i}><td>{r.module}</td><td><strong>{r.metric}</strong></td><td>{r.value}</td><td>{r.detail}</td></tr>)}{!rows.length&&<tr><td colSpan={4}>Loading live reporting data…</td></tr>}</tbody></table></div>
   </section>
