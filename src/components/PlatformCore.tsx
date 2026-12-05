@@ -180,7 +180,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
       </section>}
       {tab==="Roles & permissions"&&<RoleAdministration tenantId={tenantId} roles={roles} companies={companies} branches={branches} onChanged={()=>void load()}/>}
       {tab==="Module activation"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Enterprise module activation</h3><p>Enable or disable modules available to this tenant. Core modules are protected.</p></div></div>
-        <div className="platform-module-grid">{modules.map(m=><article className="platform-module" key={m.module_key}><div><strong>{m.name}</strong><span>{m.category} · {m.module_key}</span>{m.description&&<small>{m.description}</small>}</div><button className={m.is_enabled?"module-toggle enabled":"module-toggle"} disabled={busy||m.is_core} onClick={()=>void toggleModule(m)} aria-pressed={m.is_enabled}><span/>{m.is_enabled?"Enabled":"Disabled"}</button></article>)}</div>
+        <div className="platform-module-grid">{modules.map(m=><article className={m.is_enabled?"platform-module is-enabled":"platform-module"} key={m.module_key}><div><strong>{m.name}</strong><span>{m.category} · {m.module_key}</span>{m.description&&<small>{m.description}</small>}</div><button className={m.is_enabled?"module-toggle enabled":"module-toggle"} disabled={busy||m.is_core} onClick={()=>void toggleModule(m)} aria-pressed={m.is_enabled}><span/>{m.is_enabled?"Enabled":"Disabled"}</button></article>)}</div>
         <p className="platform-footnote">Activation controls tenant availability only. Module-level authorization and licensing enforcement must also be validated before commercial release.</p>
       </section>}
     </>}
