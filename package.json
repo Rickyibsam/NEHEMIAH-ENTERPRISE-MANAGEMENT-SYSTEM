@@ -19,7 +19,7 @@
   "devDependencies": {
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
-    "wrangler": "^3.99.0",
+    "wrangler": "^4.171.0",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5"
   }
