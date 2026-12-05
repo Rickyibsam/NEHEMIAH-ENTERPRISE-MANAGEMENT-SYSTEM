@@ -12,6 +12,7 @@ type Warehouse={id:string;company_id:string|null;branch_id:string|null;code:stri
 export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"Procurement"|"Inventory"}){
   const {id:tenantId}=useTenant();
   const [tab,setTab]=useState(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
   const [companies,setCompanies]=useState<Company[]>([]);
   const [branches,setBranches]=useState<Branch[]>([]);
   const [suppliers,setSuppliers]=useState<Supplier[]>([]);
