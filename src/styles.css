@@ -103,3 +103,9 @@ body{background:#dfe3e6}
   background:#f6f7f7;
   border-color:#d2d7da;
 }
+
+/* Expandable module navigation */
+.nav-subitem{transition:background .15s,color .15s;padding-left:9px!important}
+.nav-subitem:hover,.nav-subitem.selected{background:#f2ead8!important;color:#80612c!important}
+.nav-subitem.selected{font-weight:700}
+.nav-module-group .nav-item[aria-expanded="true"]{color:#f2d99e}
