@@ -78,9 +78,10 @@ export function SalesFulfilment(){
   if(he){setError(he.message);setBusy(false);return;}
   const {error:le}=await supabase.from("sales_delivery_lines").insert({tenant_id:tenantId,sales_delivery_id:h.id,sales_order_line_id:selectedOrderLine.id,item_id:selectedOrderLine.item_id as string,quantity:qty,unit_cost:cost});
   if(le){await supabase.from("sales_deliveries").delete().eq("id",h.id).eq("tenant_id",tenantId);setError("Delivery line failed: "+le.message);setBusy(false);return;}
-  const {error:pe}=await supabase.from("sales_deliveries").update({status:"posted"}).eq("id",h.id).eq("tenant_id",tenantId);
-  if(pe)setError("Delivery saved as draft; stock posting failed: "+pe.message);
-  else{setNotice(no+" posted. Inventory issue was recorded atomically.");setDelivery({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10)});}
+  const journalNo="COGS-"+no;
+  const {error:pe}=await supabase.rpc("post_sales_delivery",{p_delivery_id:h.id,p_journal_no:journalNo,p_cogs_account_id:delivery.cogs_account_id,p_inventory_account_id:delivery.inventory_account_id});
+  if(pe)setError("Delivery "+no+" saved as draft; stock/accounting posting was blocked: "+pe.message);
+  else{setNotice(no+" posted with stock issue and balanced COGS/inventory journal "+journalNo+".");setDelivery({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10),cogs_account_id:"",inventory_account_id:""});}
   await load();setBusy(false);
  }
  async function createReturn(e:FormEvent<HTMLFormElement>){
@@ -94,9 +95,10 @@ export function SalesFulfilment(){
   if(he){setError(he.message);setBusy(false);return;}
   const {error:le}=await supabase.from("sales_return_lines").insert({tenant_id:tenantId,sales_return_id:h.id,sales_delivery_line_id:line.id,item_id:line.item_id,quantity:qty,disposition:ret.disposition});
   if(le){await supabase.from("sales_returns").delete().eq("id",h.id).eq("tenant_id",tenantId);setError("Return line failed: "+le.message);setBusy(false);return;}
-  const {error:pe}=await supabase.from("sales_returns").update({status:"posted"}).eq("id",h.id).eq("tenant_id",tenantId);
-  if(pe)setError("Return saved as draft; inventory return failed: "+pe.message);
-  else{setNotice(no+" posted. Returned stock was processed according to disposition.");setRet({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10)});}
+  const journalNo="COGS-"+no;
+  const {error:pe}=await supabase.rpc("post_sales_return",{p_return_id:h.id,p_journal_no:journalNo,p_inventory_account_id:ret.inventory_account_id,p_cogs_account_id:ret.cogs_account_id,p_scrap_account_id:ret.scrap_account_id||ret.cogs_account_id});
+  if(pe)setError("Return "+no+" saved as draft; stock/accounting posting was blocked: "+pe.message);
+  else{setNotice(no+" posted with inventory disposition and balanced COGS reversal journal "+journalNo+".");setRet({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10),inventory_account_id:"",cogs_account_id:"",scrap_account_id:""});}
   await load();setBusy(false);
  }
  return <section className="panel platform-panel">
