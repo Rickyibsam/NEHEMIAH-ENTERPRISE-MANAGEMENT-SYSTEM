@@ -13,6 +13,7 @@ type Leave={id:string;employee_id:string;leave_type:string;start_date:string;end
 export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Attendance"|"Leave"}){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Employees"|"Attendance"|"Leave">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [branches,setBranches]=useState<Branch[]>([]);
  const [departments,setDepartments]=useState<Department[]>([]);
