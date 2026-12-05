@@ -28,7 +28,7 @@ with check ((company_id is null and private.has_tenant_permission(tenant_id,'pro
 drop policy if exists supplier_credit_notes_update on public.supplier_credit_notes;
 create policy supplier_credit_notes_update on public.supplier_credit_notes for update to authenticated
 using (status='draft' and ((company_id is null and private.has_tenant_permission(tenant_id,'procurement.update')) or (company_id is not null and private.has_company_permission(tenant_id,company_id,'procurement.update'))))
-with check ((status in ('draft','posted') and ((company_id is null and private.has_tenant_permission(tenant_id,'procurement.update')) or (company_id is not null and private.has_company_permission(tenant_id,company_id,'procurement.update'))));
+with check (status in ('draft','posted') and ((company_id is null and private.has_tenant_permission(tenant_id,'procurement.update')) or (company_id is not null and private.has_company_permission(tenant_id,company_id,'procurement.update'))));
 
 create or replace function public.post_supplier_credit_note(
  p_credit_note_id uuid,
