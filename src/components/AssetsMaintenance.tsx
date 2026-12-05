@@ -7,13 +7,13 @@ type Company={id:string;name:string};
 type Asset={id:string;company_id:string|null;asset_code:string;name:string;category:string|null;acquisition_date:string|null;acquisition_cost:number;currency:string;useful_life_months:number;depreciation_method:string;residual_value:number;location:string|null;status:string};
 type Maintenance={id:string;asset_id:string;maintenance_date:string;maintenance_type:string;description:string|null;cost:number;next_due_date:string|null;status:string};
 
-export function AssetsMaintenance(){
+export function AssetsMaintenance({initialTab="Assets"}:{initialTab?:"Assets"|"Maintenance"}){
  const {id:tenantId}=useTenant();
  const [companies,setCompanies]=useState<Company[]>([]);
  const [assets,setAssets]=useState<Asset[]>([]);
  const [maintenance,setMaintenance]=useState<Maintenance[]>([]);
  const [selectedAsset,setSelectedAsset]=useState("");
- const [tab,setTab]=useState<"Assets"|"Maintenance">("Assets");
+ const [tab,setTab]=useState<"Assets"|"Maintenance">(initialTab);
  const [draft,setDraft]=useState({company_id:"",asset_code:"",name:"",category:"equipment",acquisition_date:"",acquisition_cost:"0",currency:"USD",useful_life_months:"60",depreciation_method:"straight_line",residual_value:"0",location:""});
  const [maintDraft,setMaintDraft]=useState({asset_id:"",maintenance_date:new Date().toISOString().slice(0,10),maintenance_type:"preventive",description:"",cost:"0",next_due_date:""});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
