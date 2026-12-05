@@ -8,7 +8,7 @@ type Customer={id:string;company_id:string|null;name:string};
 type Item={id:string;sku:string;name:string;sales_price:number|null};
 type Kind="Quotations"|"Sales orders"|"Sales invoices";
 type Doc={id:string;company_id:string|null;customer_id:string;number:string;date:string;currency:string;status:string;total:number;due?:string|null;valid?:string|null};
-type Line={id:string;parent:string;description:string;quantity:number;unit_price:number;tax_rate:number;line_total:number};
+type Line={id:string;parent:string;item_id:string|null;description:string;quantity:number;unit_price:number;tax_rate:number;line_total:number};
 const tables={Quotations:{table:"quotations",lines:"quotation_lines",parent:"quotation_id",number:"quote_no",date:"quote_date",optional:"valid_until"}, "Sales orders":{table:"sales_orders",lines:"sales_order_lines",parent:"sales_order_id",number:"order_no",date:"order_date",optional:"delivery_date"},"Sales invoices":{table:"sales_invoices",lines:"sales_invoice_lines",parent:"sales_invoice_id",number:"invoice_no",date:"invoice_date",optional:"due_date"}} as const;
 export function SalesTransactions(){
  const {id:tenantId}=useTenant();
@@ -32,7 +32,7 @@ export function SalesTransactions(){
   const failed=[co,cu,it,dh,dl].find(x=>x.error);if(failed?.error)setError(failed.error.message);
   setCompanies(co.data??[]);setCustomers(cu.data??[]);setItems(it.data??[]);
   setDocs((dh.data??[]).map((d:any)=>({id:d.id,company_id:d.company_id,customer_id:d.customer_id,number:d[config.number],date:d[config.date],currency:d.currency,status:d.status,total:Number(d.total),due:d.due_date,valid:d.valid_until})));
-  setLines((dl.data??[]).map((l:any)=>({id:l.id,parent:l[config.parent],description:l.description,quantity:Number(l.quantity),unit_price:Number(l.unit_price),tax_rate:Number(l.tax_rate),line_total:Number(l.line_total)})));
+  setLines((dl.data??[]).map((l:any)=>({id:l.id,parent:l[config.parent],item_id:l.item_id,description:l.description,quantity:Number(l.quantity),unit_price:Number(l.unit_price),tax_rate:Number(l.tax_rate),line_total:Number(l.line_total)})));
   setLoading(false);
  },[tenantId,config]);
  useEffect(()=>{void load();},[load]);
@@ -74,15 +74,18 @@ export function SalesTransactions(){
   const toInvoice=kind==="Sales orders";
   const prefix=toInvoice?"SI":"SO";
   const number=prefix+"-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
-  const header:any={tenant_id:tenantId,company_id:doc.company_id,customer_id:doc.customer_id,currency:doc.currency,status:"draft",total:Number(doc.total)};
-  if(toInvoice){header.invoice_no=number;header.invoice_date=new Date().toISOString().slice(0,10);header.subtotal=Number(doc.total);header.tax_total=0;header.balance_due=Number(doc.total);}
+  const subtotal=sourceLines.reduce((s,l)=>s+l.quantity*l.unit_price,0);
+  const taxTotal=sourceLines.reduce((s,l)=>s+l.quantity*l.unit_price*l.tax_rate/100,0);
+  const total=sourceLines.reduce((s,l)=>s+l.line_total,0);
+  const header:any={tenant_id:tenantId,company_id:doc.company_id,customer_id:doc.customer_id,currency:doc.currency,status:"draft",total};
+  if(toInvoice){header.invoice_no=number;header.invoice_date=new Date().toISOString().slice(0,10);header.subtotal=subtotal;header.tax_total=taxTotal;header.balance_due=total;}
   else{header.order_no=number;header.order_date=new Date().toISOString().slice(0,10);}
   const target=toInvoice?"sales_invoices":"sales_orders";
   const lineTarget=toInvoice?"sales_invoice_lines":"sales_order_lines";
   const parent=toInvoice?"sales_invoice_id":"sales_order_id";
   const {data:saved,error:headerError}=await supabase.from(target).insert(header).select("id").single();
   if(headerError){setError(headerError.message);setBusy(false);return;}
-  const newLines=sourceLines.map((l,i)=>({tenant_id:tenantId,[parent]:saved.id,line_no:i+1,item_id:(items.find(x=>x.name===l.description)?.id??null),description:l.description,quantity:l.quantity,unit_price:l.unit_price,tax_rate:l.tax_rate,line_total:l.line_total}));
+  const newLines=sourceLines.map((l,i)=>({tenant_id:tenantId,[parent]:saved.id,line_no:i+1,item_id:l.item_id,description:l.description,quantity:l.quantity,unit_price:l.unit_price,tax_rate:l.tax_rate,line_total:l.line_total}));
   const {error:lineError}=await supabase.from(lineTarget).insert(newLines);
   if(lineError){await supabase.from(target).delete().eq("id",saved.id).eq("tenant_id",tenantId);setError("Conversion rolled back because the new document lines failed: "+lineError.message);}
   else{setNotice(doc.number+" converted to "+number+". The new document remains draft until reviewed.");await load();}
