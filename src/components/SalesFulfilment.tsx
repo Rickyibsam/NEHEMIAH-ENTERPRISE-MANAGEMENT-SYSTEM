@@ -32,7 +32,8 @@ export function SalesFulfilment(){
    supabase.from("sales_deliveries").select("id,company_id,sales_order_id,warehouse_id,delivery_no,delivery_date,status,journal_entry_id").eq("tenant_id",tenantId).order("delivery_date",{ascending:false}),
    supabase.from("sales_delivery_lines").select("id,sales_delivery_id,sales_order_line_id,item_id,quantity,unit_cost").eq("tenant_id",tenantId),
    supabase.from("sales_returns").select("id,company_id,customer_id,sales_delivery_id,warehouse_id,return_no,return_date,reason,status,journal_entry_id").eq("tenant_id",tenantId).order("return_date",{ascending:false}),
-   supabase.from("sales_return_lines").select("id,sales_return_id,sales_delivery_line_id,item_id,quantity,disposition").eq("tenant_id",tenantId)
+   supabase.from("sales_return_lines").select("id,sales_return_id,sales_delivery_line_id,item_id,quantity,disposition").eq("tenant_id",tenantId),
+   supabase.from("accounts").select("id,company_id,account_code,name,account_type,is_control").eq("tenant_id",tenantId).eq("is_active",true).order("account_code")
   ]);
   const failed=[co,so,sl,wh,dh,dl,rh,rl,ac].find(x=>x.error);if(failed?.error)setError(failed.error.message);
   setCompanies(co.data??[]);setAccounts(ac.data??[]);setOrders(so.data??[]);setOrderLines((sl.data??[]).map((x:any)=>({...x,quantity:Number(x.quantity)})));
