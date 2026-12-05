@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {PackageCheck,RefreshCw,Truck,Undo2} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
+import {SalesCreditNotes} from "./SalesCreditNotes";
 
 type Company={id:string;name:string};
 type Order={id:string;company_id:string|null;customer_id:string;order_no:string;status:string};
@@ -16,7 +17,7 @@ export function SalesFulfilment(){
  const [companies,setCompanies]=useState<Company[]>([]);const [orders,setOrders]=useState<Order[]>([]);const [orderLines,setOrderLines]=useState<OrderLine[]>([]);
  const [warehouses,setWarehouses]=useState<Warehouse[]>([]);const [deliveries,setDeliveries]=useState<Delivery[]>([]);const [deliveryLines,setDeliveryLines]=useState<DeliveryLine[]>([]);
  const [returns,setReturns]=useState<ReturnDoc[]>([]);const [returnLines,setReturnLines]=useState<ReturnLine[]>([]);
- const [tab,setTab]=useState<"Deliveries"|"Sales returns">("Deliveries");
+ const [tab,setTab]=useState<"Deliveries"|"Sales returns"|"Sales credit notes">("Deliveries");
  const [delivery,setDelivery]=useState({order_id:"",warehouse_id:"",line_id:"",quantity:"1",unit_cost:"0",date:new Date().toISOString().slice(0,10)});
  const [ret,setRet]=useState({delivery_id:"",delivery_line_id:"",quantity:"1",disposition:"restock",reason:"",date:new Date().toISOString().slice(0,10)});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
@@ -79,7 +80,7 @@ export function SalesFulfilment(){
  return <section className="panel platform-panel">
   <div className="panel-heading"><div><h3>Sales delivery & returns</h3><p>Post customer deliveries and process returns against actual delivered quantities.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
   {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
-  <div className="platform-tabs"><button type="button" className={tab==="Deliveries"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Deliveries")}><Truck size={15}/> Deliveries</button><button type="button" className={tab==="Sales returns"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Sales returns")}><Undo2 size={15}/> Sales returns</button></div>
+  <div className="platform-tabs"><button type="button" className={tab==="Deliveries"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Deliveries")}><Truck size={15}/> Deliveries</button><button type="button" className={tab==="Sales returns"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Sales returns")}><Undo2 size={15}/> Sales returns</button><button type="button" className={tab==="Sales credit notes"?"platform-tab active":"platform-tab"} onClick={()=>setTab("Sales credit notes")}><PackageCheck size={15}/> Sales credit notes</button></div>
   {tab==="Deliveries"&&<><form className="platform-form" onSubmit={createDelivery}><strong>Create and post delivery note</strong><div className="platform-form-grid">
    <label>Confirmed sales order<select required value={delivery.order_id} onChange={e=>setDelivery({...delivery,order_id:e.target.value,line_id:"",warehouse_id:""})}><option value="">Select order</option>{orders.filter(o=>["confirmed","processing"].includes(o.status)).map(o=><option key={o.id} value={o.id}>{o.order_no}</option>)}</select></label>
    <label>Warehouse<select required value={delivery.warehouse_id} onChange={e=>setDelivery({...delivery,warehouse_id:e.target.value})}><option value="">Select warehouse</option>{eligibleWarehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
@@ -89,6 +90,7 @@ export function SalesFulfilment(){
    <label>Delivery date<input required type="date" value={delivery.date} onChange={e=>setDelivery({...delivery,date:e.target.value})}/></label>
   </div><button className="button button-gold" disabled={busy||!orders.length||!warehouses.length}><PackageCheck size={14}/> Post delivery</button></form>
   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Delivery</th><th>Sales order</th><th>Warehouse</th><th>Date</th><th>Status</th></tr></thead><tbody>{deliveries.map(d=><tr key={d.id}><td>{d.delivery_no}<small>{companies.find(c=>c.id===d.company_id)?.name||"Company"}</small></td><td>{orders.find(o=>o.id===d.sales_order_id)?.order_no||"Order"}</td><td>{warehouses.find(w=>w.id===d.warehouse_id)?.name||"Warehouse"}</td><td>{d.delivery_date}</td><td>{d.status}</td></tr>)}{!deliveries.length&&<tr><td colSpan={5}>No delivery notes recorded.</td></tr>}</tbody></table></div></>}
+  {tab==="Sales credit notes"&&<SalesCreditNotes/>}
   {tab==="Sales returns"&&<><form className="platform-form" onSubmit={createReturn}><strong>Record customer return</strong><div className="platform-form-grid">
    <label>Posted delivery<select required value={ret.delivery_id} onChange={e=>setRet({...ret,delivery_id:e.target.value,delivery_line_id:""})}><option value="">Select delivery</option>{eligibleDeliveries.map(d=><option key={d.id} value={d.id}>{d.delivery_no}</option>)}</select></label>
    <label>Delivered item<select required value={ret.delivery_line_id} onChange={e=>setRet({...ret,delivery_line_id:e.target.value,quantity:"1"})}><option value="">Select delivered line</option>{availableDeliveryLines.map(l=><option key={l.id} value={l.id}>{orders.flatMap(o=>orderLines.filter(ol=>ol.sales_order_id===o.id)).find(ol=>ol.id===l.sales_order_line_id)?.description||"Item"} · Returnable {remainingReturn(l.id)}</option>)}</select></label>
