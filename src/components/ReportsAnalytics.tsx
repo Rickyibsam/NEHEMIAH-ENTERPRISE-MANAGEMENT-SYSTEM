@@ -95,8 +95,7 @@ export function ReportsAnalytics(){
   {label:"Goods receipts",value:data.postedReceipts,detail:`${data.stockPositions} stock positions`}
  ],[data,currency]);
  function exportCsv(){
-  const csv=["Module,Metric,Value,Detail",...rows.map(r=>[r.module,r.metric,r.value,r.detail].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(","))].join("
-");
+  const csv=["Module,Metric,Value,Detail",...rows.map(r=>[r.module,r.metric,r.value,r.detail].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(","))].join("\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="nehemiah-erp-operational-report.csv";a.click();URL.revokeObjectURL(url);
  }
  return <section className="platform-workspace">
