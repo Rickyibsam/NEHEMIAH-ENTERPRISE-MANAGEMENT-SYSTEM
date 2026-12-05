@@ -12,7 +12,7 @@ const empty:Snapshot={companies:0,branches:0,customers:0,leads:0,opportunities:0
 export function ReportsAnalytics(){
  const {id:tenantId}=useTenant();
  const [data,setData]=useState<Snapshot>(empty);const [rows,setRows]=useState<ReportRow[]>([]);const [statementRows,setStatementRows]=useState<StatementRow[]>([]);const [statementTab,setStatementTab]=useState<"Profit & Loss"|"Balance Sheet"|"Trial Balance">("Profit & Loss");
- const [currency,setCurrency]=useState("USD");const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [refreshed,setRefreshed]=useState("");
+ const [currency,setCurrency]=useState("USD");const [periodStart,setPeriodStart]=useState(new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10));const [periodEnd,setPeriodEnd]=useState(new Date().toISOString().slice(0,10));const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [refreshed,setRefreshed]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
   const results=await Promise.all([
@@ -30,7 +30,7 @@ export function ReportsAnalytics(){
    supabase.from("purchase_orders").select("id,status").eq("tenant_id",tenantId),
    supabase.from("goods_receipts").select("id,status").eq("tenant_id",tenantId),
    supabase.from("stock_balances").select("item_id,quantity_on_hand").eq("tenant_id",tenantId),
-   supabase.from("journal_entries").select("id,status,entry_date,company_id,currency").eq("tenant_id",tenantId),
+   supabase.from("journal_entries").select("id,status,entry_date,company_id,currency").eq("tenant_id",tenantId).gte("entry_date",periodStart).lte("entry_date",periodEnd),
    supabase.from("journal_lines").select("journal_entry_id,account_id,debit,credit,currency").eq("tenant_id",tenantId),
    supabase.from("accounts").select("id,account_code,name,account_type,currency").eq("tenant_id",tenantId).eq("is_active",true),
    supabase.from("sales_invoices").select("id,balance_due,currency").eq("tenant_id",tenantId),
@@ -79,7 +79,7 @@ export function ReportsAnalytics(){
    {module:"Fixed Assets",metric:"Registered assets",value:String(snap.assets),detail:`${assetValueByCurrency} acquisition value (grouped by currency)`}
   ]);
   setRefreshed(new Date().toLocaleString());setLoading(false);
- },[tenantId]);
+ },[tenantId,periodStart,periodEnd]);
  useEffect(()=>{void load();},[load]);
  const money=(n:number)=>new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:2}).format(n);
  const cards=useMemo(()=>[
@@ -98,10 +98,10 @@ export function ReportsAnalytics(){
   <div className="platform-hero"><div><div className="project-kicker"><FileBarChart size={14}/> INSIGHTS · LIVE REPORTING</div><h2>Reports & Analytics</h2><p>Live operational summaries sourced from authorized Supabase records. Amounts remain in their stored currencies unless explicitly stated.</p></div><div className="welcome-actions"><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button><button className="button button-gold" onClick={exportCsv} disabled={!rows.length}><Download size={14}/> Export CSV</button></div></div>
   {error&&<div className="platform-alert error">{error}</div>}
   <div className="stat-grid">{cards.map(c=><article className="stat-card" key={c.label}><div className="stat-top"><span>{c.label}</span></div><div className="stat-value">{c.value}</div><div className="stat-foot"><span>{c.detail}</span></div></article>)}</div>
-  <section className="panel platform-panel"><div className="panel-heading"><div><h3>Financial statements · posted ledger</h3><p>Account balances are calculated only from posted journal lines and remain separated by currency.</p></div></div>
+  <section className="panel platform-panel"><div className="panel-heading"><div><h3>Financial statements · posted ledger</h3><p>Account balances are calculated from posted journal lines within the selected entry-date period and remain separated by currency.</p></div><div className="platform-form-grid"><label>From<input type="date" value={periodStart} max={periodEnd} onChange={e=>setPeriodStart(e.target.value)}/></label><label>To<input type="date" value={periodEnd} min={periodStart} onChange={e=>setPeriodEnd(e.target.value)}/></label></div></div>
    <div className="platform-tabs">{(["Profit & Loss","Balance Sheet","Trial Balance"] as const).map(t=><button type="button" key={t} className={statementTab===t?"platform-tab active":"platform-tab"} onClick={()=>setStatementTab(t)}>{t}</button>)}</div>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Account</th><th>Type</th><th>Currency</th><th>Debits</th><th>Credits</th><th>Balance</th></tr></thead><tbody>{statementRows.filter(r=>statementTab==="Profit & Loss"?["income","expense"].includes(r.type):statementTab==="Balance Sheet"?["asset","liability","equity"].includes(r.type):true).map(r=><tr key={r.account_id+r.currency}><td><strong>{r.code}</strong><small>{r.name}</small></td><td>{r.type}</td><td>{r.currency}</td><td>{r.debit.toFixed(2)}</td><td>{r.credit.toFixed(2)}</td><td>{r.balance.toFixed(2)}</td></tr>)}{!statementRows.length&&<tr><td colSpan={6}>No posted journal balances are available.</td></tr>}</tbody></table></div>
-   <p className="platform-footnote">These are lifetime ledger balances, not period-filtered statements. Income and expense values are not consolidated across currencies. Closing entries, retained earnings and period-specific P&amp;L need a defined fiscal close process.</p>
+   <p className="platform-footnote">These statements use the selected journal entry date range. Income and expense values are not consolidated across currencies. Closing entries, retained earnings and period-specific P&amp;L need a defined fiscal close process.</p>
   </section>
   <section className="panel platform-panel"><div className="panel-heading"><div><h3>Operational report register</h3><p>Values are calculated from live tenant-visible tables; blank modules are shown as zero, not demo estimates.</p></div><span className="record-state active">{loading?"Refreshing":"Live data"}</span></div>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Module</th><th>Metric</th><th>Value</th><th>Detail</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i}><td>{r.module}</td><td><strong>{r.metric}</strong></td><td>{r.value}</td><td>{r.detail}</td></tr>)}{!rows.length&&<tr><td colSpan={4}>Loading live reporting data…</td></tr>}</tbody></table></div>
