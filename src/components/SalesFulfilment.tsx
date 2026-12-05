@@ -9,9 +9,9 @@ type Account={id:string;company_id:string|null;account_code:string;name:string;a
 type Order={id:string;company_id:string|null;customer_id:string;order_no:string;status:string};
 type OrderLine={id:string;sales_order_id:string;item_id:string|null;description:string;quantity:number};
 type Warehouse={id:string;company_id:string|null;name:string};
-type Delivery={id:string;company_id:string|null;sales_order_id:string;warehouse_id:string;delivery_no:string;delivery_date:string;status:string};
+type Delivery={id:string;company_id:string|null;sales_order_id:string;warehouse_id:string;delivery_no:string;delivery_date:string;status:string;journal_entry_id:string|null};
 type DeliveryLine={id:string;sales_delivery_id:string;sales_order_line_id:string;item_id:string;quantity:number;unit_cost:number};
-type ReturnDoc={id:string;company_id:string|null;customer_id:string;sales_delivery_id:string;warehouse_id:string;return_no:string;return_date:string;reason:string;status:string};
+type ReturnDoc={id:string;company_id:string|null;customer_id:string;sales_delivery_id:string;warehouse_id:string;return_no:string;return_date:string;reason:string;status:string;journal_entry_id:string|null};
 type ReturnLine={id:string;sales_return_id:string;sales_delivery_line_id:string;item_id:string;quantity:number;disposition:string};
 export function SalesFulfilment(){
  const {id:tenantId}=useTenant();
@@ -29,9 +29,9 @@ export function SalesFulfilment(){
    supabase.from("sales_orders").select("id,company_id,customer_id,order_no,status").eq("tenant_id",tenantId).in("status",["confirmed","processing","fulfilled"]),
    supabase.from("sales_order_lines").select("id,sales_order_id,item_id,description,quantity").eq("tenant_id",tenantId),
    supabase.from("warehouses").select("id,company_id,name").eq("tenant_id",tenantId).eq("is_active",true),
-   supabase.from("sales_deliveries").select("id,company_id,sales_order_id,warehouse_id,delivery_no,delivery_date,status").eq("tenant_id",tenantId).order("delivery_date",{ascending:false}),
+   supabase.from("sales_deliveries").select("id,company_id,sales_order_id,warehouse_id,delivery_no,delivery_date,status,journal_entry_id").eq("tenant_id",tenantId).order("delivery_date",{ascending:false}),
    supabase.from("sales_delivery_lines").select("id,sales_delivery_id,sales_order_line_id,item_id,quantity,unit_cost").eq("tenant_id",tenantId),
-   supabase.from("sales_returns").select("id,company_id,customer_id,sales_delivery_id,warehouse_id,return_no,return_date,reason,status").eq("tenant_id",tenantId).order("return_date",{ascending:false}),
+   supabase.from("sales_returns").select("id,company_id,customer_id,sales_delivery_id,warehouse_id,return_no,return_date,reason,status,journal_entry_id").eq("tenant_id",tenantId).order("return_date",{ascending:false}),
    supabase.from("sales_return_lines").select("id,sales_return_id,sales_delivery_line_id,item_id,quantity,disposition").eq("tenant_id",tenantId)
   ]);
   const failed=[co,so,sl,wh,dh,dl,rh,rl,ac].find(x=>x.error);if(failed?.error)setError(failed.error.message);
