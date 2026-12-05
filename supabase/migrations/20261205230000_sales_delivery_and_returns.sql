@@ -73,11 +73,11 @@ using ((company_id is null and private.has_tenant_permission(tenant_id,'sales.up
 with check ((company_id is null and private.has_tenant_permission(tenant_id,'sales.update')) or (company_id is not null and private.has_company_permission(tenant_id,company_id,'sales.update')));
 drop policy if exists sales_delivery_lines_read on public.sales_delivery_lines;
 create policy sales_delivery_lines_read on public.sales_delivery_lines for select to authenticated
-using (exists(select 1 from public.sales_deliveries d where d.id=sales_delivery_id and d.tenant_id=tenant_id
+using (exists(select 1 from public.sales_deliveries d where d.id=sales_delivery_id and d.tenant_id=sales_delivery_lines.tenant_id
  and ((d.company_id is null and private.has_tenant_permission(tenant_id,'sales.read')) or (d.company_id is not null and private.has_company_permission(tenant_id,d.company_id,'sales.read')))));
 drop policy if exists sales_delivery_lines_insert on public.sales_delivery_lines;
 create policy sales_delivery_lines_insert on public.sales_delivery_lines for insert to authenticated
-with check (exists(select 1 from public.sales_deliveries d where d.id=sales_delivery_id and d.tenant_id=tenant_id and d.status='draft'
+with check (exists(select 1 from public.sales_deliveries d where d.id=sales_delivery_id and d.tenant_id=sales_delivery_lines.tenant_id and d.status='draft'
  and ((d.company_id is null and private.has_tenant_permission(tenant_id,'sales.create')) or (d.company_id is not null and private.has_company_permission(tenant_id,d.company_id,'sales.create')))));
 drop policy if exists sales_returns_read on public.sales_returns;
 create policy sales_returns_read on public.sales_returns for select to authenticated
@@ -91,11 +91,11 @@ using ((company_id is null and private.has_tenant_permission(tenant_id,'sales.up
 with check ((company_id is null and private.has_tenant_permission(tenant_id,'sales.update')) or (company_id is not null and private.has_company_permission(tenant_id,company_id,'sales.update')));
 drop policy if exists sales_return_lines_read on public.sales_return_lines;
 create policy sales_return_lines_read on public.sales_return_lines for select to authenticated
-using (exists(select 1 from public.sales_returns r where r.id=sales_return_id and r.tenant_id=tenant_id
+using (exists(select 1 from public.sales_returns r where r.id=sales_return_id and r.tenant_id=sales_return_lines.tenant_id
  and ((r.company_id is null and private.has_tenant_permission(tenant_id,'sales.read')) or (r.company_id is not null and private.has_company_permission(tenant_id,r.company_id,'sales.read')))));
 drop policy if exists sales_return_lines_insert on public.sales_return_lines;
 create policy sales_return_lines_insert on public.sales_return_lines for insert to authenticated
-with check (exists(select 1 from public.sales_returns r where r.id=sales_return_id and r.tenant_id=tenant_id and r.status='draft'
+with check (exists(select 1 from public.sales_returns r where r.id=sales_return_id and r.tenant_id=sales_return_lines.tenant_id and r.status='draft'
  and ((r.company_id is null and private.has_tenant_permission(tenant_id,'sales.create')) or (r.company_id is not null and private.has_company_permission(tenant_id,r.company_id,'sales.create')))));
 
 -- Validate delivery quantities against ordered and previously delivered quantities.
