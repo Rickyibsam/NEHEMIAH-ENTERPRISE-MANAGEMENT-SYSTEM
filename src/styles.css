@@ -109,3 +109,10 @@ body{background:#dfe3e6}
 .nav-subitem:hover,.nav-subitem.selected{background:#f2ead8!important;color:#80612c!important}
 .nav-subitem.selected{font-weight:700}
 .nav-module-group .nav-item[aria-expanded="true"]{color:#f2d99e}
+
+/* High-contrast module activation cards: enabled/allowed module names stay readable */
+.platform-module{background:#303438!important;border:1px solid #4a5054!important;color:#fff!important}
+.platform-module strong{color:#fff!important}
+.platform-module span,.platform-module small{color:#d8dcdf!important}
+.platform-module .module-toggle{color:#fff!important}
+.platform-module .module-toggle.enabled{color:#fff!important}
