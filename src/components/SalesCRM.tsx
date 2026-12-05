@@ -3,6 +3,7 @@ import { BriefcaseBusiness, Plus, RefreshCw, Target, UserRound } from "lucide-re
 import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
 import { SalesTransactions } from "./SalesTransactions";
+import { SalesFulfilment } from "./SalesFulfilment";
 
 type Company={id:string;name:string};
 type Customer={id:string;company_id:string|null;customer_code:string;name:string;email:string|null;phone:string|null;tax_number:string|null;credit_limit:number;status:string};
@@ -11,7 +12,7 @@ type Opportunity={id:string;company_id:string|null;customer_id:string|null;lead_
 
 export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Leads"|"Opportunities"|"Transactions"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities"|"Transactions">(initialTab);
+ const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities"|"Transactions"|"Deliveries & returns">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [customers,setCustomers]=useState<Customer[]>([]);
@@ -71,9 +72,10 @@ export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Lead
  return <section className="platform-workspace">
   <div className="platform-hero"><div><div className="project-kicker"><BriefcaseBusiness size={14}/> COMMERCIAL · SALES & CRM</div><h2>Sales & Customer Relationship Management</h2><p>Manage customer master records, lead pipeline and qualified commercial opportunities.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
   {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
-  <div className="platform-tabs">{(["Customers","Leads","Opportunities","Transactions"] as const).map(t=><button key={t} className={tab===t?"platform-tab active":"platform-tab"} onClick={()=>setTab(t)}>{t==="Customers"?<UserRound size={15}/>:t==="Leads"?<BriefcaseBusiness size={15}/>:t==="Opportunities"?<Target size={15}/>:<BriefcaseBusiness size={15}/>} {t}</button>)}</div>
+  <div className="platform-tabs">{(["Customers","Leads","Opportunities","Transactions","Deliveries & returns"] as const).map(t=><button key={t} className={tab===t?"platform-tab active":"platform-tab"} onClick={()=>setTab(t)}>{t==="Customers"?<UserRound size={15}/>:t==="Leads"?<BriefcaseBusiness size={15}/>:t==="Opportunities"?<Target size={15}/>:<BriefcaseBusiness size={15}/>} {t}</button>)}</div>
   <div className="supply-summary"><div><span>Customers</span><strong>{customers.length}</strong></div><div><span>Active customers</span><strong>{customers.filter(c=>c.status==="active").length}</strong></div><div><span>Open leads</span><strong>{leads.filter(l=>!["won","lost","converted"].includes(l.stage)).length}</strong></div><div><span>Opportunities</span><strong>{opportunities.length}</strong></div></div>
   {tab==="Transactions"&&<SalesTransactions/>}
+  {tab==="Deliveries & returns"&&<SalesFulfilment/>}
   {tab==="Customers"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Customer register</h3><p>Company-scoped customer identities and commercial credit limits.</p></div></div>
    <form className="platform-form" onSubmit={addCustomer}><strong>Add customer</strong><div className="platform-form-grid">
     <label>Company<select required value={customerDraft.company_id} onChange={e=>setCustomerDraft({...customerDraft,company_id:e.target.value})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
