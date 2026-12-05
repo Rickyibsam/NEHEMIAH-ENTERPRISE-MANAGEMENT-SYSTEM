@@ -19,6 +19,7 @@ const emptyDepartment={company_id:"",code:"",name:""};
 export function PlatformCore({ initialTab="Companies & branches" }: { initialTab?:string }) {
   const {id:tenantId}=useTenant();
   const [tab,setTab]=useState(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
   const [companies,setCompanies]=useState<Company[]>([]);
   const [branches,setBranches]=useState<Branch[]>([]);
   const [departments,setDepartments]=useState<Department[]>([]);
@@ -137,15 +138,15 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
   }
 
   const companyName=(id:string|null)=>companies.find(c=>c.id===id)?.name??"All companies";
-  const tabs=[{name:"Companies & branches",icon:Building2},{name:"Departments",icon:Layers3},{name:"Roles & permissions",icon:ShieldCheck},{name:"Module activation",icon:ToggleLeft}];
+  const tabs=[{name:"Companies",icon:Building2},{name:"Branches",icon:Building2},{name:"Departments",icon:Layers3},{name:"Roles & permissions",icon:ShieldCheck},{name:"Module activation",icon:ToggleLeft}];
 
   return <section className="platform-core">
     <div className="platform-hero"><div><div className="project-kicker"><ShieldCheck size={14}/> PLATFORM CORE · ORGANIZATION CONTROL</div><h2>Organization administration</h2><p>Manage legal entities, operating branches, departments, role catalogue and enabled enterprise modules. Database access is enforced by tenant-level row security and permission policies.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
     <div className="platform-tabs">{tabs.map(t=><button key={t.name} className={tab===t.name?"platform-tab active":"platform-tab"} onClick={()=>{setTab(t.name);setError("");setNotice("");}}><t.icon size={15}/>{t.name}</button>)}</div>
     {error&&<div className="platform-alert error">{error}</div>}{notice&&<div className="platform-alert success">{notice}</div>}
     {loading?<div className="panel platform-empty">Loading organization records…</div>:<>
-      {tab==="Companies & branches"&&<div className="platform-columns">
-        <section className="panel platform-panel"><div className="panel-heading"><div><h3>Legal companies</h3><p>{companies.length} registered company records</p></div></div>
+      {["Companies","Branches","Companies & branches"].includes(tab)&&<div className="platform-columns">
+        <section className="panel platform-panel" style={{display:tab==="Branches"?"none":undefined}}><div className="panel-heading"><div><h3>Legal companies</h3><p>{companies.length} registered company records</p></div></div>
           <form className="platform-form" onSubmit={addCompany}>
             <strong>Add company</strong><div className="platform-form-grid">
               <label>Company code<input required maxLength={20} value={companyDraft.code} onChange={e=>setCompanyDraft({...companyDraft,code:e.target.value})} placeholder="HQ-02"/></label>
@@ -158,7 +159,7 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
           </form>
           <div className="platform-record-list">{companies.map(c=><article className="platform-record" key={c.id}><div><strong>{c.name}</strong><span>{c.code} · {c.country_code??"Country not set"} · {c.base_currency}</span>{c.legal_name&&<small>{c.legal_name}</small>}{editingCompany===c.id&&<form className="platform-form" onSubmit={saveCompany}><div className="platform-form-grid"><label>Company name<input required value={companyEdit.name} onChange={e=>setCompanyEdit({...companyEdit,name:e.target.value})}/></label><label>Legal name<input value={companyEdit.legal_name} onChange={e=>setCompanyEdit({...companyEdit,legal_name:e.target.value})}/></label><label>Tax / registration number<input value={companyEdit.tax_number} onChange={e=>setCompanyEdit({...companyEdit,tax_number:e.target.value})}/></label><label>Country code<input maxLength={2} value={companyEdit.country_code} onChange={e=>setCompanyEdit({...companyEdit,country_code:e.target.value.toUpperCase()})}/></label><label>Base currency<select value={companyEdit.base_currency} onChange={e=>setCompanyEdit({...companyEdit,base_currency:e.target.value})}>{currencyOptions.map(v=><option key={v}>{v}</option>)}</select></label></div><button className="button button-gold" disabled={busy}>Save changes</button><button type="button" className="button button-light" onClick={()=>setEditingCompany(null)}>Cancel</button></form>}</div><div className="platform-record-actions"><span className={c.is_active?"record-state active":"record-state"}>{c.is_active?"Active":"Inactive"}</span><button type="button" className="button button-light" disabled={busy} onClick={()=>{setEditingCompany(c.id);setCompanyEdit({name:c.name,legal_name:c.legal_name??"",tax_number:c.tax_number??"",country_code:c.country_code??"",base_currency:c.base_currency});}}>Edit</button><button type="button" className="button button-light" disabled={busy} onClick={()=>void setCompanyActive(c)}>{c.is_active?"Deactivate":"Reactivate"}</button></div></article>)}{!companies.length&&<p className="empty-state">No company records found for this workspace.</p>}</div>
         </section>
-        <section className="panel platform-panel"><div className="panel-heading"><div><h3>Operating branches</h3><p>{branches.length} branch records</p></div></div>
+        <section className="panel platform-panel" style={{display:tab==="Companies"?"none":undefined}}><div className="panel-heading"><div><h3>Operating branches</h3><p>{branches.length} branch records</p></div></div>
           <form className="platform-form" onSubmit={addBranch}><strong>Add branch</strong><div className="platform-form-grid">
             <label>Parent company<select required value={branchDraft.company_id} onChange={e=>setBranchDraft({...branchDraft,company_id:e.target.value})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label>Branch code<input required maxLength={20} value={branchDraft.code} onChange={e=>setBranchDraft({...branchDraft,code:e.target.value})} placeholder="BR-02"/></label>

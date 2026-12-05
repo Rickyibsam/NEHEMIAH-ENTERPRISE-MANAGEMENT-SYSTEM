@@ -12,10 +12,11 @@ type Quality={id:string;project_id:string;record_type:string;title:string;descri
 type Variation={id:string;project_id:string;variation_no:string;title:string;reason:string|null;amount:number;status:string};
 type Document={id:string;project_id:string;document_no:string;title:string;document_type:string|null;revision:string;storage_path:string|null;status:string};
 
-export function ProjectControls(){
+export function ProjectControls({initialTab="BOQ"}:{initialTab?:"BOQ"|"Contracts"|"RFIs"|"Site diary"|"Quality"|"Variations"|"Documents"}){
  const {id:tenantId}=useTenant();
  const [projects,setProjects]=useState<Project[]>([]);const [projectId,setProjectId]=useState("");
- const [tab,setTab]=useState<"BOQ"|"Contracts"|"RFIs"|"Site diary"|"Quality"|"Variations"|"Documents">("BOQ");
+ const [tab,setTab]=useState<"BOQ"|"Contracts"|"RFIs"|"Site diary"|"Quality"|"Variations"|"Documents">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [boq,setBoq]=useState<BOQ[]>([]);const [contracts,setContracts]=useState<Contract[]>([]);const [rfis,setRfis]=useState<RFI[]>([]);const [diaries,setDiaries]=useState<Diary[]>([]);const [quality,setQuality]=useState<Quality[]>([]);const [variations,setVariations]=useState<Variation[]>([]);const [documents,setDocuments]=useState<Document[]>([]);
  const [draft,setDraft]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");

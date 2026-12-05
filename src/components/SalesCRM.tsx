@@ -8,9 +8,10 @@ type Customer={id:string;company_id:string|null;customer_code:string;name:string
 type Lead={id:string;company_id:string|null;title:string;contact_name:string|null;email:string|null;phone:string|null;source:string|null;stage:string;estimated_value:number;currency:string;created_at:string};
 type Opportunity={id:string;company_id:string|null;customer_id:string|null;lead_id:string|null;name:string;stage:string;amount:number;currency:string;expected_close:string|null;created_at:string};
 
-export function SalesCRM(){
+export function SalesCRM({initialTab="Customers"}:{initialTab?:"Customers"|"Leads"|"Opportunities"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities">("Customers");
+ const [tab,setTab]=useState<"Customers"|"Leads"|"Opportunities">(initialTab);
+ useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);
  const [customers,setCustomers]=useState<Customer[]>([]);
  const [leads,setLeads]=useState<Lead[]>([]);
