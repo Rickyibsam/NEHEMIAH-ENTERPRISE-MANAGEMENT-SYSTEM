@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {ClipboardList,PackageCheck,Plus,RefreshCw,Truck} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
+import {SupplierCreditNotes} from "./SupplierCreditNotes";
 
 type Company={id:string;name:string};
 type Supplier={id:string;company_id:string|null;name:string};
@@ -18,7 +19,7 @@ type SupplierReturn={id:string;item_id:string;warehouse_id:string;quantity:numbe
 
 export function ProcurementTransactions({initialTab="Purchase orders"}:{initialTab?:"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger"|"Supplier bills & ledger"|"Supplier returns"}){
  const {id:tenantId}=useTenant();
- const [tab,setTab]=useState<"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger"|"Supplier bills & ledger"|"Supplier returns">(initialTab);
+ const [tab,setTab]=useState<"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger"|"Supplier bills & ledger"|"Supplier returns"|"Supplier credit notes">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
  const [companies,setCompanies]=useState<Company[]>([]);const [suppliers,setSuppliers]=useState<Supplier[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
  const [requisitions,setRequisitions]=useState<Requisition[]>([]);const [orders,setOrders]=useState<PO[]>([]);const [lines,setLines]=useState<POLine[]>([]);const [receipts,setReceipts]=useState<Receipt[]>([]);const [stock,setStock]=useState<Stock[]>([]);
@@ -160,6 +161,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    </div><button className="button button-gold" disabled={busy||!orders.length||!warehouses.length}><PackageCheck size={14}/> Post goods receipt</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Receipt</th><th>PO</th><th>Warehouse</th><th>Date</th><th>Status</th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.receipt_no}</td><td>{orders.find(o=>o.id===r.purchase_order_id)?.po_no||"PO"}</td><td>{warehouseName(r.warehouse_id)}</td><td>{r.received_date}</td><td>{r.status}</td></tr>)}{!receipts.length&&<tr><td colSpan={5}>No goods receipts yet.</td></tr>}</tbody></table></div>
   </section>}
+  {tab==="Supplier credit notes"&&<SupplierCreditNotes/>}
   {tab==="Supplier returns"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Supplier returns</h3><p>Record goods physically returned to a supplier. Stock is reduced through the immutable inventory movement ledger.</p></div></div>
    <form className="platform-form" onSubmit={createSupplierReturn}><strong>Post return to supplier</strong><div className="platform-form-grid">
     <label>Company<select required value={returnDraft.company_id} onChange={e=>setReturnDraft({...returnDraft,company_id:e.target.value,supplier_id:"",warehouse_id:""})}><option value="">Select company</option>{companies.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
