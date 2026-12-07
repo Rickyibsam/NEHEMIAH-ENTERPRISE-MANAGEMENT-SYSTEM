@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
-import {FileText,Plus,RefreshCw,HardHat,Calculator,Building2,CalendarClock,Upload,Download,ShieldCheck} from "lucide-react";
+import {FileText,Plus,RefreshCw,HardHat,Calculator,Building2,CalendarClock,Upload,Download} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 
