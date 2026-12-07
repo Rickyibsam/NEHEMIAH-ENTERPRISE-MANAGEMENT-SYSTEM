@@ -53,10 +53,10 @@ export function PayrollManagement(){
   const unresolved=prepared.filter(line=>{
    const employee=availableEmployees.find(x=>x.id===line.employee_id);
    if(!employee?.work_country_code)return true;
-   const profile=profiles.find(p=>p.employee_id===line.employee_id&&(!p.effective_to||p.effective_to>=draft.period_start));
-   if(!profile)return true;
-   const jurisdiction=jurisdictions.find(j=>j.id===profile.jurisdiction_id&&j.country_code===employee.work_country_code&&j.effective_from<=draft.period_end&&(!j.effective_to||j.effective_to>=draft.period_start));
-   return !jurisdiction;
+   return !profiles.some(profile=>profile.employee_id===line.employee_id
+    &&profile.effective_from<=draft.period_end&&(!profile.effective_to||profile.effective_to>=draft.period_start)
+    &&jurisdictions.some(j=>j.id===profile.jurisdiction_id&&j.country_code===employee.work_country_code
+     &&j.effective_from<=draft.period_end&&(!j.effective_to||j.effective_to>=draft.period_start)));
   });
   if(unresolved.length){setError("Payroll approval blocked: every employee needs a statutory profile and an active, effective payroll jurisdiction matching their physical work country. Configure the country localization first; no other country will use Pakistan rules.");setBusy(false);return;}
   setError("");setNotice("");
