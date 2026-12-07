@@ -23,7 +23,7 @@ import { InventoryControl, SourcingWorkspace } from "./components/EnterpriseWork
 import { AssetLifecycleWorkspace, ConsolidatedReporting, DocumentVault, ProjectDeliveryWorkspace, ReportingScheduler, StatutoryPayrollWorkspace } from "./components/EnterpriseAdminWorkflows";
 import { SettingsHub } from "./components/SettingsHub";
 import { MyTasks } from "./components/MyTasks";
-import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Search, Settings2, ShieldCheck, ShoppingCart, Users, Wallet, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
 type ModuleItem = { moduleKey: string; name: string; group: string; detail: string; icon: typeof Gauge; status: "Core" | "Optional"; route: string };
 const moduleDefinitions: Record<string, { icon: typeof Gauge; route: string }> = {
   overview:{icon:LayoutDashboard,route:"Overview"}, organization:{icon:Building2,route:"Companies & branches"},
