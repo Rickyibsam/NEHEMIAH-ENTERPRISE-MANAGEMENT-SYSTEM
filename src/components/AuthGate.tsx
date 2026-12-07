@@ -3,6 +3,18 @@ import type { Session } from "@supabase/supabase-js";
 import { provisionTenant, supabase } from "../lib/supabase";
 
 type TenantOption = { tenant_id: string; tenant_name?: string };
+
+async function isPasswordKnownLeaked(password:string):Promise<boolean>{
+  const digest=await crypto.subtle.digest("SHA-1",new TextEncoder().encode(password));
+  const hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+  const prefix=hash.slice(0,5);const suffix=hash.slice(5);
+  const response=await fetch("https://api.pwnedpasswords.com/range/"+prefix,{headers:{"Add-Padding":"true"},cache:"no-store"});
+  if(!response.ok)throw new Error("We could not verify this password against the breach database. Please try again.");
+  return (await response.text()).split(/\r?\n/).some(line=>{
+    const [candidate,count]=line.trim().split(":");
+    return candidate?.toUpperCase()===suffix&&Number(count)>0;
+  });
+}
 const TenantContext = createContext<{ id: string; name: string }>({ id: "", name: "" });
 export function useTenant() { return useContext(TenantContext); }
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -69,11 +81,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
   async function submitAuth(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setError("");setMessage("");
     const form=new FormData(e.currentTarget);const email=String(form.get("email")??"").trim();const password=String(form.get("password")??"");
+    if(mode==="signup"&&(password.length<12||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[^A-Za-z0-9]/.test(password))){setError("Use at least 12 characters with uppercase, lowercase, a number and a symbol.");setBusy(false);return;}
     try{
       if(mode==="login"){
         const {error:authError}=await supabase!.auth.signInWithPassword({email,password});
         if(authError)throw authError;
       }else{
+        if(await isPasswordKnownLeaked(password))throw new Error("This password appears in known data breaches. Choose a different password.");
         const {data,error:authError}=await supabase!.auth.signUp({email,password});
         if(authError)throw authError;
         if(!data.session){setMessage("Account created, but email confirmation is still enabled. Disable Confirm email in Supabase Authentication settings, then sign in.");}
@@ -96,7 +110,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if(!session) return <main className="auth-shell"><section className="auth-card">
     <div className="auth-brand">NEHEMIAH <span>ERP</span></div><div className="auth-kicker">A NOSHAAB TECH PRODUCT</div>
     <h1>{mode==="login"?"Welcome back":"Create your account"}</h1><p>Sign in securely to access your enterprise workspace.</p>
-    <form className="auth-form" onSubmit={submitAuth}><label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@company.com"/></label><label>Password<input name="password" type="password" minLength={8} autoComplete={mode==="login"?"current-password":"new-password"} required placeholder="At least 8 characters"/></label><button className="button button-gold" disabled={busy}>{busy?"Please wait…":mode==="login"?"Sign in":"Create account"}</button></form>
+    <form className="auth-form" onSubmit={submitAuth}><label>Email address<input name="email" type="email" autoComplete="email" required placeholder="you@company.com"/></label><label>Password<input name="password" type="password" minLength={mode==="signup"?12:8} autoComplete={mode==="login"?"current-password":"new-password"} required placeholder={mode==="signup"?"12+ characters, mixed case, number and symbol":"Your password"}/></label><button className="button button-gold" disabled={busy}>{busy?"Please wait…":mode==="login"?"Sign in":"Create account"}</button></form>
     {message&&<p className="auth-message">{message}</p>}{error&&<p className="auth-error">{error}</p>}
     <button className="auth-switch" onClick={()=>{setMode(mode==="login"?"signup":"login");setMessage("");setError("");}}>{mode==="login"?"New to NEHEMIAH? Create an account":"Already registered? Sign in"}</button>
   </section></main>;
