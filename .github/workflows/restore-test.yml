@@ -57,6 +57,7 @@ jobs:
           psql "$SUPABASE_RESTORE_DB_URL" -v ON_ERROR_STOP=1 -c "create extension if not exists pgcrypto; create extension if not exists pg_trgm;"
           pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname="$SUPABASE_RESTORE_DB_URL" backup/nehemiah.dump
           psql "$SUPABASE_RESTORE_DB_URL" -v ON_ERROR_STOP=1 -c "select count(*) as restored_public_tables from information_schema.tables where table_schema='public';"
+          psql "$SUPABASE_RESTORE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/restore/restore-storage-policies.sql
       - name: Restore private document objects into the dedicated test project
         env:
           SUPABASE_RESTORE_URL: ${{ secrets.SUPABASE_RESTORE_URL }}
