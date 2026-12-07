@@ -1,6 +1,6 @@
 # NEHEMIAH ERP — Verified Implementation Baseline
 
-Last verified: 2026-12-03
+Last verified: 2026-12-07
 
 ## Hosting and application
 - GitHub repository: `Rickyibsam/NEHEMIAH-ENTERPRISE-MANAGEMENT-SYSTEM`
@@ -11,7 +11,7 @@ Last verified: 2026-12-03
 - Live tenant provisioning Edge Function: `provision-tenant`
 
 ## Database inventory
-The connected production database currently contains 59 public application tables. Row-level security is enabled on the application tables; most tenant-owned tables have four policies, while global/reference and identity tables have narrower policy sets. Policy presence alone is not proof that every permission/data-scope rule is correct: policies must be reviewed and tested with multiple tenants, companies, branches and roles.
+The connected production database currently contains 78 public application tables, 834 columns, 245 foreign-key constraints, 288 RLS policies and 182 indexes (verified 2026-12-07). Row-level security is enabled on the application tables; most tenant-owned tables have four policies, while global/reference and identity tables have narrower policy sets. Policy presence alone is not proof that every permission/data-scope rule is correct: policies must be reviewed and tested with multiple tenants, companies, branches and roles.
 
 Existing table groups:
 - Platform and access: tenants, memberships, profiles, companies, branches, departments, roles, permissions, role_permissions, user_roles, tenant_modules, module_catalog.
@@ -101,3 +101,11 @@ Standards are applied by domain and jurisdiction rather than claimed as blanket 
 - The Finance master-data workspace supports editing bank account details, linked GL control account, currency and opening balance.
 - Tax codes support editing code, name, percentage, country and recoverability while retaining the existing active/inactive lifecycle.
 - Hard deletion is intentionally not offered for referenced financial master records. Permission, audit and company-scope behavior must pass runtime review before release.
+
+
+## Production database audit — 2026-12-07
+- The current production inventory and remaining module/security gaps are documented in [DATABASE-AUDIT-2026-12-07.md](DATABASE-AUDIT-2026-12-07.md).
+- RLS is enabled on all 78 public tables. This is a structural check, not proof of full runtime tenant isolation.
+- Added validated tenant-scoped foreign keys for bank statement lines and their reconciliation/matched journal-line references; see migration `20261207100000_harden_bank_statement_tenant_links.sql`.
+- Current Supabase warnings: leaked-password protection disabled; two permission-checked SECURITY DEFINER RPCs remain exposed to authenticated users and require continued review.
+- Do not mark all modules complete: inventory transfers/counts/traceability, RFQ, statutory payroll, asset posting/disposal, project commercial controls, document storage/governance and consolidated reporting remain in the delivery backlog.
