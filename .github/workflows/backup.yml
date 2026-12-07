@@ -1,0 +1,58 @@
+name: Encrypted NEHEMIAH database and document backup
+on:
+  schedule:
+    - cron: "37 2 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PostgreSQL client and GPG
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
+      - name: Validate required secrets
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          test -n "$SUPABASE_DB_URL" || (echo "::error::Missing SUPABASE_DB_URL secret"; exit 1)
+          test -n "$SUPABASE_URL" || (echo "::error::Missing SUPABASE_URL secret"; exit 1)
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "::error::Missing SUPABASE_SERVICE_ROLE_KEY secret"; exit 1)
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE" || (echo "::error::Missing BACKUP_ENCRYPTION_PASSPHRASE secret"; exit 1)
+      - name: Dump application database schema and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p backup
+          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --schema=public --schema=private --file=backup/nehemiah.dump
+      - name: Back up private document objects
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_BUCKET: nehemiah-documents
+          MAX_BACKUP_BYTES: "2147483648"
+        run: node scripts/backup-supabase-storage.mjs
+      - name: Package and encrypt backup
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          tar -czf nehemiah-backup.tar.gz backup
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output nehemiah-backup.tar.gz.gpg nehemiah-backup.tar.gz
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt nehemiah-backup.tar.gz.gpg | tar -tzf - >/dev/null
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt nehemiah-backup.tar.gz.gpg | tar -xzOf - backup/nehemiah.dump > /tmp/nehemiah-restore-check.dump
+          pg_restore --list /tmp/nehemiah-restore-check.dump >/dev/null
+          rm -f /tmp/nehemiah-restore-check.dump nehemiah-backup.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nehemiah-encrypted-backup
+          path: nehemiah-backup.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
