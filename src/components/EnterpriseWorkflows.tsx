@@ -6,7 +6,7 @@ import { useTenant } from "./AuthGate";
 type Company={id:string;name:string};
 type Item={id:string;sku:string;name:string};
 type Warehouse={id:string;company_id:string|null;name:string;code:string};
-type Unit={id:string;code:string;name:string;dimension:string};
+type Unit={id:string;code:string;name:string;dimension:string;decimal_places:number};
 type Bin={id:string;warehouse_id:string;code:string;name:string;bin_type:string};
 type Transfer={id:string;transfer_no:string;status:string;transfer_date:string;source_warehouse_id:string;destination_warehouse_id:string};
 type Count={id:string;count_no:string;status:string;count_date:string;warehouse_id:string};
