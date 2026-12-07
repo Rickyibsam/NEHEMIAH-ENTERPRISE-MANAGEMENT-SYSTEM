@@ -33,6 +33,7 @@ jobs:
         run: |
           mkdir -p backup
           pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-acl --schema=public --schema=private --file=backup/nehemiah.dump
+          pg_dump "$SUPABASE_DB_URL" --format=custom --data-only --no-owner --no-acl --table=auth.users --table=auth.identities --file=backup/auth-users.dump
       - name: Back up private document objects
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -49,7 +50,9 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt nehemiah-backup.tar.gz.gpg | tar -tzf - >/dev/null
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt nehemiah-backup.tar.gz.gpg | tar -xzOf - backup/nehemiah.dump > /tmp/nehemiah-restore-check.dump
           pg_restore --list /tmp/nehemiah-restore-check.dump >/dev/null
-          rm -f /tmp/nehemiah-restore-check.dump nehemiah-backup.tar.gz
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt nehemiah-backup.tar.gz.gpg | tar -xzOf - backup/auth-users.dump > /tmp/nehemiah-auth-check.dump
+          pg_restore --list /tmp/nehemiah-auth-check.dump >/dev/null
+          rm -f /tmp/nehemiah-restore-check.dump /tmp/nehemiah-auth-check.dump nehemiah-backup.tar.gz
       - uses: actions/upload-artifact@v4
         with:
           name: nehemiah-encrypted-backup
