@@ -65,7 +65,7 @@ export function InventoryControl(){
  }
  async function addTransferLine(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;const quantity=Number(transferLine.quantity),unitCost=Number(transferLine.unit_cost),lineNo=Number(transferLine.line_no);
-  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0||!Number.isInteger(lineNo)||lineNo<1){setError("Enter a positive quantity, valid cost and line number.");return;}
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0||!Number.isInteger(lineNo)||lineNo<1||(transferLine.serial_id&&quantity!==1)){setError("Enter a positive quantity, valid cost and line number. A serialized unit must have quantity exactly one.");return;}
   setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.from("stock_transfer_lines").insert({tenant_id:tenantId,company_id:companyId||null,transfer_id:transferLine.transfer_id,item_id:transferLine.item_id,source_bin_id:transferLine.source_bin_id||null,destination_bin_id:transferLine.destination_bin_id||null,lot_id:transferLine.lot_id||null,serial_id:transferLine.serial_id||null,quantity,unit_cost:unitCost,line_no:lineNo});
   if(e1)setError(e1.message);else{setTransferLine({...transferLine,item_id:"",source_bin_id:"",destination_bin_id:"",lot_id:"",serial_id:"",quantity:"1",unit_cost:"0",line_no:String(transferLines.filter(x=>x.transfer_id===transferLine.transfer_id).length+2)});setNotice("Transfer line added.");await load();}setBusy(false);
  }
