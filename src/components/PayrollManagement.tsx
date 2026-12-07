@@ -4,7 +4,7 @@ import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
 
 type Company={id:string;name:string;base_currency:string};
-type Employee={id:string;employee_no:string;job_title:string|null;salary_amount:number|null;salary_currency:string|null;status:string;person:{first_name:string;last_name:string|null;company_id:string|null}};
+type Employee={id:string;employee_no:string;job_title:string|null;salary_amount:number|null;salary_currency:string|null;work_country_code:string|null;status:string;person:{first_name:string;last_name:string|null;company_id:string|null}};
 type Run={id:string;company_id:string|null;period_start:string;period_end:string;currency:string;status:string;total_gross:number;total_deductions:number;total_net:number;created_at:string};
 type Item={id:string;payroll_run_id:string;employee_id:string;gross:number;deductions:number;net:number;details:Record<string,unknown>};
 type DraftLine={employee_id:string;base:string;allowances:string;deductions:string};
@@ -20,7 +20,7 @@ export function PayrollManagement(){
   if(!supabase||!tenantId)return;setLoading(true);setError("");
   const [co,em,ru,it]=await Promise.all([
    supabase.from("companies").select("id,name,base_currency").eq("tenant_id",tenantId).order("name"),
-   supabase.from("employees").select("id,employee_no,job_title,salary_amount,salary_currency,status,people!inner(first_name,last_name,company_id)").eq("tenant_id",tenantId).eq("status","active").order("employee_no"),
+   supabase.from("employees").select("id,employee_no,job_title,salary_amount,salary_currency,work_country_code,status,people!inner(first_name,last_name,company_id)").eq("tenant_id",tenantId).eq("status","active").order("employee_no"),
    supabase.from("payroll_runs").select("id,company_id,period_start,period_end,currency,status,total_gross,total_deductions,total_net,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
    supabase.from("payroll_items").select("id,payroll_run_id,employee_id,gross,deductions,net,details").eq("tenant_id",tenantId)
   ]);
@@ -43,6 +43,23 @@ export function PayrollManagement(){
   if(new Set(prepared.map(l=>l.employee_id)).size!==prepared.length){setError("An employee can appear only once in a payroll run.");return;}
   if(prepared.some(l=>!availableEmployees.some(e=>e.id===l.employee_id))){setError("Every selected employee must belong to the chosen company.");return;}
   setBusy(true);setError("");setNotice("");
+  const employeeIds=prepared.map(l=>l.employee_id);
+  const [profileResult,jurisdictionResult]=await Promise.all([
+   supabase.from("employee_statutory_profiles").select("employee_id,jurisdiction_id,effective_from,effective_to").eq("tenant_id",tenantId).in("employee_id",employeeIds).lte("effective_from",draft.period_end),
+   supabase.from("payroll_jurisdictions").select("id,country_code,effective_from,effective_to,is_active").eq("tenant_id",tenantId).eq("is_active",true).lte("effective_from",draft.period_end)
+  ]);
+  if(profileResult.error||jurisdictionResult.error){setError("Could not verify payroll jurisdiction setup: "+(profileResult.error?.message??jurisdictionResult.error?.message));setBusy(false);return;}
+  const profiles=profileResult.data??[];const jurisdictions=jurisdictionResult.data??[];
+  const unresolved=prepared.filter(line=>{
+   const employee=availableEmployees.find(x=>x.id===line.employee_id);
+   if(!employee?.work_country_code)return true;
+   const profile=profiles.find(p=>p.employee_id===line.employee_id&&(!p.effective_to||p.effective_to>=draft.period_start));
+   if(!profile)return true;
+   const jurisdiction=jurisdictions.find(j=>j.id===profile.jurisdiction_id&&j.country_code===employee.work_country_code&&j.effective_from<=draft.period_end&&(!j.effective_to||j.effective_to>=draft.period_start));
+   return !jurisdiction;
+  });
+  if(unresolved.length){setError("Payroll approval blocked: every employee needs a statutory profile and an active, effective payroll jurisdiction matching their physical work country. Configure the country localization first; no other country will use Pakistan rules.");setBusy(false);return;}
+  setError("");setNotice("");
   const {data:run,error:runError}=await supabase.from("payroll_runs").insert({tenant_id:tenantId,company_id:draft.company_id,period_start:draft.period_start,period_end:draft.period_end,currency:draft.currency.toUpperCase(),status:"draft",total_gross:0,total_deductions:0,total_net:0}).select("id").single();
   if(runError){setError(runError.message);setBusy(false);return;}
   const {error:itemsError}=await supabase.from("payroll_items").insert(prepared.map(l=>({tenant_id:tenantId,payroll_run_id:run.id,employee_id:l.employee_id,gross:l.gross,deductions:l.deductions,net:Math.round((l.gross-l.deductions)*100)/100,details:{calculation_basis:"manual_reviewed_payroll",base_salary:l.base,allowances:l.allowances,deduction_breakdown:[{name:"Other deductions",amount:l.deductions}],jurisdictional_tax_calculation:"not_configured"}})));
