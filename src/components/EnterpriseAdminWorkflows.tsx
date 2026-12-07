@@ -10,6 +10,8 @@ type Asset={id:string;asset_code:string;name:string;company_id:string|null;curre
 type Supplier={id:string;name:string};
 type Account={id:string;account_code:string;name:string;account_type:string;company_id:string|null};
 
+async function sha256File(file:File){const digest=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());return Array.from(new Uint8Array(digest)).map(byte=>byte.toString(16).padStart(2,"0")).join("");}
+
 export function DocumentVault(){
  const {id:tenantId}=useTenant();const [companies,setCompanies]=useState<Company[]>([]);
  const [rows,setRows]=useState<any[]>([]);const [revisions,setRevisions]=useState<any[]>([]);const [policies,setPolicies]=useState<any[]>([]);const [companyId,setCompanyId]=useState("");
@@ -25,22 +27,31 @@ export function DocumentVault(){
  ]);const failed=[c,d,r,p].find(x=>x.error);if(failed?.error)setError(failed.error.message);setCompanies(c.data??[]);setRows(d.data??[]);setRevisions(r.data??[]);setPolicies(p.data??[]);setLoading(false);},[tenantId]);
  useEffect(()=>{void load();},[load]);
  async function uploadDocument(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!supabase||!tenantId||!file)return;setBusy(true);setError("");setNotice("");
-  const {data:doc,error:docError}=await supabase.from("document_register").insert({tenant_id:tenantId,company_id:companyId||null,document_no:draft.document_no.trim().toUpperCase(),title:draft.title.trim(),document_type:draft.document_type,revision:draft.revision.trim(),classification:draft.classification,status:"draft",owner_id:(await supabase.auth.getUser()).data.user?.id??null}).select("id").single();
+  if(file.size>50*1024*1024){setError("File exceeds the 50 MB private storage limit.");setBusy(false);return;}
+  const allowedTypes=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","text/csv","text/plain","image/png","image/jpeg","image/webp","application/zip"];
+  if(!allowedTypes.includes(file.type)){setError("This file type is not permitted in the document vault.");setBusy(false);return;}
+  const checksum=await sha256File(file);
+  const actor=(await supabase.auth.getUser()).data.user?.id??null;
+  const {data:doc,error:docError}=await supabase.from("document_register").insert({tenant_id:tenantId,company_id:companyId||null,document_no:draft.document_no.trim().toUpperCase(),title:draft.title.trim(),document_type:draft.document_type,revision:draft.revision.trim(),classification:draft.classification,status:"draft",owner_id:actor}).select("id").single();
   if(docError||!doc){setError(docError?.message??"Unable to create document record.");setBusy(false);return;}
   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path=`${tenantId}/${companyId||"shared"}/${doc.id}/${draft.revision.trim()}/${Date.now()}-${safeName}`;
   const {error:uploadError}=await supabase.storage.from("nehemiah-documents").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false});
   if(uploadError){setError("Document record was created, but file upload failed: "+uploadError.message);await load();setBusy(false);return;}
-  const {error:revError}=await supabase.from("document_revisions").insert({tenant_id:tenantId,company_id:companyId||null,document_id:doc.id,revision:draft.revision.trim(),storage_path:path,file_name:file.name,mime_type:file.type||null,file_size_bytes:file.size,change_summary:"Initial upload"});
+  const {error:revError}=await supabase.from("document_revisions").insert({tenant_id:tenantId,company_id:companyId||null,document_id:doc.id,revision:draft.revision.trim(),storage_path:path,file_name:file.name,mime_type:file.type,file_size_bytes:file.size,checksum_sha256:checksum,uploaded_by:actor,change_summary:"Initial upload"});
   if(revError){await supabase.storage.from("nehemiah-documents").remove([path]);setError("File upload was rolled back because revision registration failed: "+revError.message);setBusy(false);return;}
   const {error:updateError}=await supabase.from("document_register").update({storage_path:path,revision:draft.revision.trim(),status:"controlled"}).eq("id",doc.id).eq("tenant_id",tenantId);
   if(updateError)setError("File is stored, but document metadata update failed: "+updateError.message);else setNotice("Document uploaded and initial revision registered.");
   setDraft({document_no:"",title:"",document_type:"contract",revision:"A",classification:"internal"});setFile(null);await load();setBusy(false);
  }
  async function uploadRevision(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!supabase||!tenantId||!revFile)return;const doc=rows.find(d=>d.id===revDraft.document_id);if(!doc){setError("Select a document for the new revision.");return;}setBusy(true);setError("");setNotice("");
+  if(revFile.size>50*1024*1024){setError("File exceeds the 50 MB private storage limit.");return;}
+  const allowedTypes=["application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","text/csv","text/plain","image/png","image/jpeg","image/webp","application/zip"];
+  if(!allowedTypes.includes(revFile.type)){setError("This file type is not permitted in the document vault.");return;}
+  const checksum=await sha256File(revFile);const actor=(await supabase.auth.getUser()).data.user?.id??null;
   const safeName=revFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path=`${tenantId}/${doc.company_id||"shared"}/${doc.id}/${revDraft.revision.trim()}/${Date.now()}-${safeName}`;
   const {error:uploadError}=await supabase.storage.from("nehemiah-documents").upload(path,revFile,{contentType:revFile.type||"application/octet-stream",upsert:false});
   if(uploadError){setError(uploadError.message);setBusy(false);return;}
-  const {error:revError}=await supabase.from("document_revisions").insert({tenant_id:tenantId,company_id:doc.company_id,document_id:doc.id,revision:revDraft.revision.trim(),storage_path:path,file_name:revFile.name,mime_type:revFile.type||null,file_size_bytes:revFile.size,change_summary:revDraft.change_summary||null});
+  const {error:revError}=await supabase.from("document_revisions").insert({tenant_id:tenantId,company_id:doc.company_id,document_id:doc.id,revision:revDraft.revision.trim(),storage_path:path,file_name:revFile.name,mime_type:revFile.type,file_size_bytes:revFile.size,checksum_sha256:checksum,uploaded_by:actor,change_summary:revDraft.change_summary||null});
   if(revError){await supabase.storage.from("nehemiah-documents").remove([path]);setError("Revision registration failed; uploaded file was removed: "+revError.message);setBusy(false);return;}
   const {error:updateError}=await supabase.from("document_register").update({storage_path:path,revision:revDraft.revision.trim(),status:"controlled"}).eq("id",doc.id).eq("tenant_id",tenantId);
   if(updateError)setError("Revision is stored, but latest document metadata could not be updated: "+updateError.message);else setNotice("New document revision uploaded and registered.");
