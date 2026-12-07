@@ -6,7 +6,7 @@ import {SupplierCreditNotes} from "./SupplierCreditNotes";
 
 type Company={id:string;name:string};
 type Supplier={id:string;company_id:string|null;name:string};
-type Item={id:string;sku:string;name:string;standard_cost:number|null};
+type Item={id:string;sku:string;name:string;standard_cost:number|null;tracking_method:string};
 type Warehouse={id:string;company_id:string|null;branch_id:string|null;name:string};
 type PO={id:string;company_id:string|null;supplier_id:string;po_no:string;order_date:string;expected_date:string|null;currency:string;status:string;subtotal:number;tax_total:number;total:number};
 type POLine={id:string;purchase_order_id:string;item_id:string;line_no:number;quantity:number;unit_price:number;tax_rate:number;line_total:number};
@@ -21,23 +21,23 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger"|"Supplier bills & ledger"|"Supplier returns"|"Supplier credit notes">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
- const [companies,setCompanies]=useState<Company[]>([]);const [suppliers,setSuppliers]=useState<Supplier[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
+ const [companies,setCompanies]=useState<Company[]>([]);const [suppliers,setSuppliers]=useState<Supplier[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);const [lots,setLots]=useState<any[]>([]);const [bins,setBins]=useState<any[]>([]);
  const [requisitions,setRequisitions]=useState<Requisition[]>([]);const [orders,setOrders]=useState<PO[]>([]);const [lines,setLines]=useState<POLine[]>([]);const [receipts,setReceipts]=useState<Receipt[]>([]);const [stock,setStock]=useState<Stock[]>([]);
  const [bills,setBills]=useState<Bill[]>([]);const [settlements,setSettlements]=useState<Settlement[]>([]);const [returns,setReturns]=useState<SupplierReturn[]>([]);
  const [billDraft,setBillDraft]=useState({company_id:"",supplier_id:"",bill_no:"",supplier_invoice_no:"",bill_date:new Date().toISOString().slice(0,10),due_date:"",currency:"USD",total:"0"});
  const [returnDraft,setReturnDraft]=useState({company_id:"",supplier_id:"",warehouse_id:"",item_id:"",quantity:"1",unit_cost:"0",return_date:new Date().toISOString().slice(0,10),reason:""});
  const [req,setReq]=useState({company_id:"",required_date:"",purpose:""});
  const [po,setPo]=useState({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});
- const [receipt,setReceipt]=useState({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0"});
+ const [receipt,setReceipt]=useState({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});
  const [quarantineDraft,setQuarantineDraft]=useState({item_id:"",warehouse_id:"",quantity:"1"});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,su,it,wh,rq,poRes,ln,gr,st,bi,se,ret]=await Promise.all([
+  const [co,su,it,wh,lotRes,binRes,rq,poRes,ln,gr,st,bi,se,ret]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("suppliers").select("id,company_id,name").eq("tenant_id",tenantId).eq("status","active").order("name"),
-   supabase.from("items").select("id,sku,name,standard_cost").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
-   supabase.from("warehouses").select("id,company_id,branch_id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+   supabase.from("items").select("id,sku,name,standard_cost,tracking_method").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
+   supabase.from("warehouses").select("id,company_id,branch_id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),\n   supabase.from("item_lots").select("id,item_id,lot_number,expiry_date,status").eq("tenant_id",tenantId).eq("status","active").order("lot_number"),\n   supabase.from("warehouse_bins").select("id,warehouse_id,code,name").eq("tenant_id",tenantId).order("code"),
    supabase.from("purchase_requisitions").select("id,company_id,requisition_no,request_date,required_date,purpose,status").eq("tenant_id",tenantId).order("request_date",{ascending:false}),
    supabase.from("purchase_orders").select("id,company_id,supplier_id,po_no,order_date,expected_date,currency,status,subtotal,tax_total,total").eq("tenant_id",tenantId).order("order_date",{ascending:false}),
    supabase.from("purchase_order_lines").select("id,purchase_order_id,item_id,line_no,quantity,unit_price,tax_rate,line_total").eq("tenant_id",tenantId),
@@ -47,8 +47,8 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    supabase.from("finance_settlements").select("id,supplier_bill_id,settlement_no,settlement_date,amount,status").eq("tenant_id",tenantId).eq("settlement_type","supplier_payment").order("settlement_date",{ascending:false}),
    supabase.from("stock_movements").select("id,item_id,warehouse_id,quantity,unit_cost,movement_date,notes").eq("tenant_id",tenantId).eq("reference_type","supplier_return").order("movement_date",{ascending:false})
   ]);
-  const failed=[co,su,it,wh,rq,poRes,ln,gr,st,bi,se,ret].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setSuppliers(su.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setRequisitions(rq.data??[]);setOrders(poRes.data??[]);setLines(ln.data??[]);setReceipts(gr.data??[]);setStock(st.data??[]);setBills(bi.data??[]);setSettlements(se.data??[]);setReturns(ret.data??[]);setLoading(false);
+  const failed=[co,su,it,wh,lotRes,binRes,rq,poRes,ln,gr,st,bi,se,ret].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setSuppliers(su.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setLots(lotRes.data??[]);setBins(binRes.data??[]);setRequisitions(rq.data??[]);setOrders(poRes.data??[]);setLines(ln.data??[]);setReceipts(gr.data??[]);setStock(st.data??[]);setBills(bi.data??[]);setSettlements(se.data??[]);setReturns(ret.data??[]);setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
  const companyName=(id:string|null)=>id?companies.find(c=>c.id===id)?.name??"Company":"Tenant-wide";
@@ -57,7 +57,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const warehouseName=(id:string)=>warehouses.find(w=>w.id===id)?.name??"Warehouse";
  const money=(n:number,c:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c||"USD",maximumFractionDigits:2}).format(Number(n||0));
  const eligibleSuppliers=suppliers.filter(s=>s.company_id===po.company_id);
- const eligibleWarehouses=warehouses.filter(w=>w.company_id===orders.find(o=>o.id===receipt.purchase_order_id)?.company_id);
+ const eligibleWarehouses=warehouses.filter(w=>w.company_id===orders.find(o=>o.id===receipt.purchase_order_id)?.company_id);\n const receiptOrder=orders.find(o=>o.id===receipt.purchase_order_id);const receiptLine=receiptOrder?orderLines(receiptOrder.id)[0]:undefined;const receiptItem=items.find(i=>i.id===receiptLine?.item_id);\n const eligibleReceiptLots=lots.filter(l=>l.item_id===receiptLine?.item_id&&(!l.expiry_date||l.expiry_date>=new Date().toISOString().slice(0,10)));const eligibleReceiptBins=bins.filter(b=>b.warehouse_id===receipt.warehouse_id);
  const orderLines=(id:string)=>lines.filter(l=>l.purchase_order_id===id);
  async function createRequisition(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;setBusy(true);setError("");setNotice("");
@@ -133,11 +133,11 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   const no=`GRN-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${Math.random().toString(36).slice(2,5).toUpperCase()}`;
   const {data:header,error:headerError}=await supabase.from("goods_receipts").insert({tenant_id:tenantId,company_id:order.company_id, purchase_order_id:order.id,warehouse_id:receipt.warehouse_id,receipt_no:no,received_date:receipt.received_date,status:"draft"}).select("id").single();
   if(headerError){setError(headerError.message);setBusy(false);return;}
-  const {error:lineError}=await supabase.from("goods_receipt_lines").insert({tenant_id:tenantId,goods_receipt_id:header.id,purchase_order_line_id:line.id,quantity:qty,unit_cost:cost});
+  const serialNumbers=receipt.serial_numbers.split(",").map(x=>x.trim()).filter(Boolean);\n  const {error:lineError}=await supabase.from("goods_receipt_lines").insert({tenant_id:tenantId,goods_receipt_id:header.id,purchase_order_line_id:line.id,quantity:qty,unit_cost:cost,lot_id:receipt.lot_id||null,bin_id:receipt.bin_id||null,serial_numbers:serialNumbers});
   if(lineError){await supabase.from("goods_receipts").delete().eq("id",header.id).eq("tenant_id",tenantId);setError("Receipt line could not be saved: "+lineError.message);setBusy(false);return;}
   const {error:postError}=await supabase.from("goods_receipts").update({status:"posted"}).eq("id",header.id).eq("tenant_id",tenantId);
   if(postError)setError("Receipt saved as draft but could not be posted: "+postError.message);
-  else{setNotice("Goods receipt posted. Stock ledger and warehouse balance updated in one database transaction.");setReceipt({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0"});}
+  else{setNotice("Goods receipt posted. Stock ledger and warehouse balance updated in one database transaction.");setReceipt({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});}
   await load();setBusy(false);
  }
  return <section className="platform-workspace">
@@ -164,11 +164,11 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   </section>}
   {tab==="Goods receipts"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Goods receiving</h3><p>Post approved purchase order receipts into warehouse stock. Over-receipt is blocked.</p></div></div>
    <form className="platform-form" onSubmit={createReceipt}><strong>Receive purchase order</strong><div className="platform-form-grid">
-    <label>Approved purchase order<select required value={receipt.purchase_order_id} onChange={e=>{const order=orders.find(o=>o.id===e.target.value);const line=order?orderLines(order.id)[0]:undefined;setReceipt({...receipt,purchase_order_id:e.target.value,warehouse_id:"",unit_cost:String(line?.unit_price??0)});}}><option value="">Select purchase order</option>{orders.filter(o=>["approved","partially_received","open"].includes(o.status)).map(o=><option key={o.id} value={o.id}>{o.po_no} · {supplierName(o.supplier_id)}</option>)}</select></label>
+    <label>Approved purchase order<select required value={receipt.purchase_order_id} onChange={e=>{const order=orders.find(o=>o.id===e.target.value);const line=order?orderLines(order.id)[0]:undefined;setReceipt({...receipt,purchase_order_id:e.target.value,warehouse_id:"",unit_cost:String(line?.unit_price??0),lot_id:"",bin_id:"",serial_numbers:""});}}><option value="">Select purchase order</option>{orders.filter(o=>["approved","partially_received","open"].includes(o.status)).map(o=><option key={o.id} value={o.id}>{o.po_no} · {supplierName(o.supplier_id)}</option>)}</select></label>
     <label>Warehouse<select required value={receipt.warehouse_id} onChange={e=>setReceipt({...receipt,warehouse_id:e.target.value})}><option value="">Select warehouse</option>{eligibleWarehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
     <label>Received date<input required type="date" value={receipt.received_date} onChange={e=>setReceipt({...receipt,received_date:e.target.value})}/></label>
     <label>Received quantity<input required type="number" min="0.0001" step="0.0001" value={receipt.quantity} onChange={e=>setReceipt({...receipt,quantity:e.target.value})}/></label>
-    <label>Unit cost<input required type="number" min="0" step="0.0001" value={receipt.unit_cost} onChange={e=>setReceipt({...receipt,unit_cost:e.target.value})}/></label>
+    <label>Unit cost<input required type="number" min="0" step="0.0001" value={receipt.unit_cost} onChange={e=>setReceipt({...receipt,unit_cost:e.target.value})}/></label>\n    {receiptItem?.tracking_method==="lot"||receiptItem?.tracking_method==="lot_serial"?<label>Batch / lot<select required value={receipt.lot_id} onChange={e=>setReceipt({...receipt,lot_id:e.target.value})}><option value="">Select active lot</option>{eligibleReceiptLots.map(l=><option key={l.id} value={l.id}>{l.lot_number}{l.expiry_date?" · Expires "+l.expiry_date:""}</option>)}</select></label>:null}\n    <label>Warehouse bin<select value={receipt.bin_id} onChange={e=>setReceipt({...receipt,bin_id:e.target.value})}><option value="">Warehouse default</option>{eligibleReceiptBins.map(b=><option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}</select></label>\n    {receiptItem?.tracking_method==="serial"||receiptItem?.tracking_method==="lot_serial"?<label>Serial numbers (comma-separated)<input required value={receipt.serial_numbers} onChange={e=>setReceipt({...receipt,serial_numbers:e.target.value})} placeholder="SN-001, SN-002"/></label>:null}
    </div><button className="button button-gold" disabled={busy||!orders.length||!warehouses.length}><PackageCheck size={14}/> Post goods receipt</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Receipt</th><th>PO</th><th>Warehouse</th><th>Date</th><th>Status</th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.receipt_no}</td><td>{orders.find(o=>o.id===r.purchase_order_id)?.po_no||"PO"}</td><td>{warehouseName(r.warehouse_id)}</td><td>{r.received_date}</td><td>{r.status}</td></tr>)}{!receipts.length&&<tr><td colSpan={5}>No goods receipts yet.</td></tr>}</tbody></table></div>
   </section>}
