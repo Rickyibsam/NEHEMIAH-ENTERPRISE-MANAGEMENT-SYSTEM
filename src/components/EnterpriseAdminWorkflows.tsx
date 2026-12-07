@@ -142,7 +142,7 @@ export function AssetLifecycleWorkspace(){
  const [disp,setDisp]=useState({asset_id:"",disposal_date:new Date().toISOString().slice(0,10),disposal_method:"sale",proceeds:"0",carrying_amount:"0",proceeds_account_id:"",notes:""});
  const load=useCallback(async()=>{if(!supabase||!tenantId)return;const [c,a,ac,r,rl,i,d]=await Promise.all([
   supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
-  supabase.from("fixed_assets").select("id,asset_code,name,company_id,currency,acquisition_cost,residual_value,useful_life_months,depreciation_method,accumulated_depreciation,accumulated_impairment,depreciation_expense_account_id,accumulated_depreciation_account_id,asset_cost_account_id,impairment_loss_account_id,accumulated_impairment_account_id,disposal_gain_account_id,disposal_loss_account_id").eq("tenant_id",tenantId).order("asset_code"),
+  supabase.from("fixed_assets").select("id,asset_code,name,company_id,currency,status,acquisition_cost,residual_value,useful_life_months,depreciation_method,accumulated_depreciation,accumulated_impairment,depreciation_expense_account_id,accumulated_depreciation_account_id,asset_cost_account_id,impairment_loss_account_id,accumulated_impairment_account_id,disposal_gain_account_id,disposal_loss_account_id").eq("tenant_id",tenantId).order("asset_code"),
   supabase.from("accounts").select("id,account_code,name,account_type,company_id").eq("tenant_id",tenantId).eq("is_active",true).order("account_code"),
   supabase.from("asset_depreciation_runs").select("*").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
   supabase.from("asset_depreciation_lines").select("*").eq("tenant_id",tenantId),
@@ -151,7 +151,6 @@ export function AssetLifecycleWorkspace(){
  ]);const failed=[c,a,ac,r,rl,i,d].find(x=>x.error);if(failed?.error)setError(failed.error.message);setCompanies(c.data??[]);setAssets(a.data??[]);setAccounts(ac.data??[]);setRuns(r.data??[]);setRunLines(rl.data??[]);setImpairments(i.data??[]);setDisposals(d.data??[]);},[tenantId]);
  useEffect(()=>{void load();},[load]);
  const assetName=(id:string)=>assets.find(a=>a.id===id)?.asset_code??"Asset";
- const accountLabel=(id:string)=>{const a=accounts.find(x=>x.id===id);return a?a.account_code+" · "+a.name:"Select account";};
  async function addRun(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!supabase||!tenantId)return;setBusy(true);setError("");const {error:e1}=await supabase.from("asset_depreciation_runs").insert({tenant_id:tenantId,company_id:run.company_id,run_no:run.run_no.trim().toUpperCase(),period_start:run.period_start,period_end:run.period_end,currency:run.currency.toUpperCase()});if(e1)setError(e1.message);else{setNotice("Monthly depreciation run draft created.");setRun({...run,run_no:""});await load();}setBusy(false);}
  async function saveMappings(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!supabase||!tenantId)return;setBusy(true);setError("");const {error:e1}=await supabase.from("fixed_assets").update({
   depreciation_expense_account_id:mapping.depreciation_expense_account_id,accumulated_depreciation_account_id:mapping.accumulated_depreciation_account_id,
