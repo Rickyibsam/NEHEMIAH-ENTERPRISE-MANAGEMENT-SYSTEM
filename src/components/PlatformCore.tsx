@@ -9,7 +9,8 @@ type Company = { id:string; code:string; name:string; legal_name:string|null; ta
 type Branch = { id:string; company_id:string; code:string; name:string; country_name:string|null; country_code:string|null; city:string|null; region:string|null; postal_code:string|null; address_line1:string|null; address_line2:string|null; timezone:string|null; is_active:boolean };
 type Department = { id:string; company_id:string|null; code:string; name:string; parent_id:string|null };
 type Role = { id:string; code:string; name:string; description:string|null; is_system:boolean };
-type Module = { module_key:string; name:string; category:string; description:string|null; is_core:boolean; is_enabled:boolean };\ntype Country = { country_code:string; country_name:string };
+type Module = { module_key:string; name:string; category:string; description:string|null; is_core:boolean; is_enabled:boolean };
+type Country = { country_code:string; country_name:string };
 
 const currencyOptions=["USD","EUR","GBP","PKR","AED","SAR","CAD","AUD"];
 const emptyCompany={code:"",name:"",legal_name:"",tax_number:"",country_name:"",country_code:"",city:"",region:"",postal_code:"",address_line1:"",address_line2:"",base_currency:"USD"};
@@ -24,7 +25,8 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
   const [branches,setBranches]=useState<Branch[]>([]);
   const [departments,setDepartments]=useState<Department[]>([]);
   const [roles,setRoles]=useState<Role[]>([]);
-  const [modules,setModules]=useState<Module[]>([]);\n  const [countries,setCountries]=useState<Country[]>([]);
+  const [modules,setModules]=useState<Module[]>([]);
+  const [countries,setCountries]=useState<Country[]>([]);
   const [companyDraft,setCompanyDraft]=useState(emptyCompany);
   const [branchDraft,setBranchDraft]=useState(emptyBranch);
   const [departmentDraft,setDepartmentDraft]=useState(emptyDepartment);
@@ -48,7 +50,8 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
       supabase.from("departments").select("id,company_id,code,name,parent_id").eq("tenant_id",tenantId).order("name"),
       supabase.from("roles").select("id,code,name,description,is_system").eq("tenant_id",tenantId).order("name"),
       supabase.from("module_catalog").select("module_key,name,category,description,is_core").order("category"),
-      supabase.from("tenant_modules").select("module_key,is_enabled").eq("tenant_id",tenantId)
+      supabase.from("tenant_modules").select("module_key,is_enabled").eq("tenant_id",tenantId),
+      supabase.from("country_master").select("country_code,country_name").eq("is_active",true).order("country_name")
     ]);
     const failed=[companyResult,branchResult,departmentResult,roleResult,catalogResult,tenantModuleResult,countryResult].find(x=>x.error);
     if(failed?.error)setError(failed.error.message);
@@ -57,7 +60,8 @@ export function PlatformCore({ initialTab="Companies & branches" }: { initialTab
     setDepartments(departmentResult.data??[]);
     setRoles(roleResult.data??[]);
     const enabled=new Map<string,boolean>((tenantModuleResult.data??[]).map((x:any)=>[x.module_key,x.is_enabled] as [string,boolean]));
-    setModules((catalogResult.data??[]).map(x=>({...x,is_enabled:enabled.get(x.module_key)??x.is_core})));\n    setCountries((countryResult.data??[]) as Country[]);
+    setModules((catalogResult.data??[]).map(x=>({...x,is_enabled:enabled.get(x.module_key)??x.is_core})));
+    setCountries((countryResult.data??[]) as Country[]);
     setLoading(false);
   },[tenantId]);
 
