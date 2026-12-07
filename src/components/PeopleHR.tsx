@@ -56,7 +56,7 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
   if(personError){setError(personError.message);setBusy(false);return;}
   const employeeNo=`EMP-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${Math.random().toString(36).slice(2,5).toUpperCase()}`;
   const {error:employeeError}=await supabase.from("employees").insert({tenant_id:tenantId,person_id:person.id,employee_no:employeeNo,department_id:draft.department_id||null,job_title:draft.job_title.trim()||null,employment_type:draft.employment_type,hire_date:draft.hire_date||null,salary_currency:draft.salary_currency.toUpperCase(),salary_amount:salary,work_country_code:draft.work_country_code,work_city:draft.work_city.trim(),work_region_code:draft.work_region_code.trim()||null,status:"active"});
-  if(employeeError){setError("Person record saved, but employee profile could not be created: "+employeeError.message);}
+  if(employeeError){await supabase.from("people").delete().eq("id",person.id).eq("tenant_id",tenantId);setError("Employee profile could not be created. The incomplete person record was rolled back: "+employeeError.message);}
   else{setDraft(emptyDraft);setNotice("Employee and linked person profile created.");}
   await load();setBusy(false);
  }
