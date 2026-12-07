@@ -35,7 +35,7 @@ bank_statement_lines had no tenant foreign key and its references to reconciliat
 - (tenant_id, matched_journal_line_id) -> journal_lines(tenant_id, id)
 - supporting unique key (tenant_id, id) on journal_lines
 
-All four constraints were verified as validated. The table had zero rows before the change, with no null or orphan tenant identifiers.
+All four constraints were verified as validated. The table had zero rows before the change, with no null or orphan tenant identifiers. A second migration attached the shared company-scope integrity guard to bank_reconciliations and sales_credit_notes, which previously had only lifecycle/status triggers. A follow-up trigger inventory confirms every public table with both tenant_id and company_id now has the shared guard or a dedicated scope guard.
 
 ### Remaining security actions
 - Supabase Auth leaked-password protection is disabled. Enable it in Supabase Dashboard → Authentication → Settings → Password Security.
@@ -59,7 +59,7 @@ The database contains a useful foundation, but the following domain capabilities
 ## Validation limits
 
 - Database metadata and constraints were inspected directly in production.
-- The new bank-statement constraints were verified as validated.
+- The new bank-statement constraints were verified as validated; bank reconciliation and sales credit note company-scope guards were also verified in production.
 - Supabase security/performance/health checks completed; two SECURITY DEFINER warnings and leaked-password protection warning remain.
 - Full authenticated browser click-through, multi-tenant isolation, multi-company/branch role matrix, real posting with populated chart of accounts and fiscal periods, and jurisdiction-specific payroll UAT have not yet been completed.
 - Do not label the ERP or all modules production-complete until those tests pass.
@@ -73,3 +73,8 @@ The database contains a useful foundation, but the following domain capabilities
 5. Complete project commercial controls and document storage/governance.
 6. Reconcile reporting and add group consolidation, exports and scheduled reports.
 7. Run automated negative/positive tests and authenticated UAT, then verify CI and Cloudflare deployment.
+
+
+## Additional migrations applied during this audit
+- `20261207100000_harden_bank_statement_tenant_links.sql` — validated tenant and composite references for bank statement lines.
+- `20261207110000_add_missing_company_scope_guards.sql` — attached the shared tenant/company integrity trigger to bank reconciliations and sales credit notes.
