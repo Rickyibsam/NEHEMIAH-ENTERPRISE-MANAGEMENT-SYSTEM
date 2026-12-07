@@ -6,7 +6,7 @@ import { useTenant } from "./AuthGate";
 type Company={id:string;name:string};
 type Branch={id:string;company_id:string;name:string};
 type Supplier={id:string;company_id:string|null;supplier_code:string;name:string;email:string|null;phone:string|null;tax_number:string|null;status:string};
-type Item={id:string;sku:string;name:string;item_type:string;base_uom:string;track_inventory:boolean;standard_cost:number|null;sales_price:number|null;is_active:boolean};
+type Item={id:string;sku:string;name:string;item_type:string;base_uom:string;track_inventory:boolean;tracking_method:string;standard_cost:number|null;sales_price:number|null;is_active:boolean};
 type Warehouse={id:string;company_id:string|null;branch_id:string|null;code:string;name:string;is_active:boolean};
 
 export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"Procurement"|"Inventory"}){
@@ -19,7 +19,7 @@ export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"P
   const [items,setItems]=useState<Item[]>([]);
   const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
   const [supplierDraft,setSupplierDraft]=useState({company_id:"",supplier_code:"",name:"",email:"",phone:"",tax_number:""});
-  const [itemDraft,setItemDraft]=useState({sku:"",name:"",description:"",item_type:"stock",base_uom:"each",track_inventory:true,standard_cost:"",sales_price:""});
+  const [itemDraft,setItemDraft]=useState({sku:"",name:"",description:"",item_type:"stock",base_uom:"each",track_inventory:true,tracking_method:"none",standard_cost:"",sales_price:""});
   const [warehouseDraft,setWarehouseDraft]=useState({company_id:"",branch_id:"",code:"",name:""});
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
@@ -33,7 +33,7 @@ export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"P
       supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
       supabase.from("branches").select("id,company_id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
       supabase.from("suppliers").select("id,company_id,supplier_code,name,email,phone,tax_number,status").eq("tenant_id",tenantId).order("name"),
-      supabase.from("items").select("id,sku,name,item_type,base_uom,track_inventory,standard_cost,sales_price,is_active").eq("tenant_id",tenantId).order("sku"),
+      supabase.from("items").select("id,sku,name,item_type,base_uom,track_inventory,tracking_method,standard_cost,sales_price,is_active").eq("tenant_id",tenantId).order("sku"),
       supabase.from("warehouses").select("id,company_id,branch_id,code,name,is_active").eq("tenant_id",tenantId).order("name")
     ]);
     const failed=[companyResult,branchResult,supplierResult,itemResult,warehouseResult].find(x=>x.error);
@@ -67,7 +67,7 @@ export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"P
     const {error:insertError}=await supabase.from("items").insert({
       tenant_id:tenantId,sku:itemDraft.sku.trim().toUpperCase(),name:itemDraft.name.trim(),
       description:itemDraft.description.trim()||null,item_type:itemDraft.item_type,
-      base_uom:itemDraft.base_uom.trim().toLowerCase(),track_inventory:itemDraft.track_inventory,
+      base_uom:itemDraft.base_uom.trim().toLowerCase(),track_inventory:itemDraft.track_inventory,tracking_method:itemDraft.tracking_method,
       standard_cost:cost,sales_price:price,is_active:true
     });
     if(insertError)setError(insertError.message);
@@ -128,7 +128,7 @@ export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"P
           <label>SKU<input required maxLength={40} value={itemDraft.sku} onChange={e=>setItemDraft({...itemDraft,sku:e.target.value})} placeholder="ITEM-001"/></label>
           <label>Item name<input required value={itemDraft.name} onChange={e=>setItemDraft({...itemDraft,name:e.target.value})} placeholder="Item description"/></label>
           <label>Item type<select value={itemDraft.item_type} onChange={e=>setItemDraft({...itemDraft,item_type:e.target.value})}><option value="stock">Stock</option><option value="non_stock">Non-stock</option><option value="service">Service</option></select></label>
-          <label>Base unit<input required value={itemDraft.base_uom} onChange={e=>setItemDraft({...itemDraft,base_uom:e.target.value})} placeholder="each"/></label>
+          <label>Base unit<input required value={itemDraft.base_uom} onChange={e=>setItemDraft({...itemDraft,base_uom:e.target.value})} placeholder="each"/></label>\n          <label>Traceability<select value={itemDraft.tracking_method} onChange={e=>setItemDraft({...itemDraft,tracking_method:e.target.value})}><option value="none">No lot / serial tracking</option><option value="lot">Batch / lot tracking</option><option value="serial">Serial number tracking</option><option value="lot_serial">Batch and serial tracking</option></select></label>
           <label>Standard cost<input type="number" min="0" step="0.0001" value={itemDraft.standard_cost} onChange={e=>setItemDraft({...itemDraft,standard_cost:e.target.value})} placeholder="Optional"/></label>
           <label>Sales price<input type="number" min="0" step="0.0001" value={itemDraft.sales_price} onChange={e=>setItemDraft({...itemDraft,sales_price:e.target.value})} placeholder="Optional"/></label>
           <label className="supply-checkbox"><input type="checkbox" checked={itemDraft.track_inventory} onChange={e=>setItemDraft({...itemDraft,track_inventory:e.target.checked})}/> Track inventory quantities</label>
