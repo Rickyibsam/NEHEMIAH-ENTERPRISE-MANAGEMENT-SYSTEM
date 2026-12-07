@@ -71,7 +71,7 @@ export function SupplyChainFoundation({initialTab="Procurement"}:{initialTab?:"P
       standard_cost:cost,sales_price:price,is_active:true
     });
     if(insertError)setError(insertError.message);
-    else{setItemDraft({sku:"",name:"",description:"",item_type:"stock",base_uom:"each",track_inventory:true,standard_cost:"",sales_price:""});setNotice("Item master record created.");await load();}
+    else{setItemDraft({sku:"",name:"",description:"",item_type:"stock",base_uom:"each",track_inventory:true,tracking_method:"none",standard_cost:"",sales_price:""});setNotice("Item master record created.");await load();}
     setBusy(false);
   }
 
