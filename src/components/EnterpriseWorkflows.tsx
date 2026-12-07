@@ -61,11 +61,11 @@ export function InventoryControl(){
   if(e1)setError(e1.message);else{setTransferLine({...transferLine,item_id:"",quantity:"1",unit_cost:"0",line_no:String(transferLines.filter(x=>x.transfer_id===transferLine.transfer_id).length+2)});setNotice("Transfer line added.");await load();}setBusy(false);
  }
  async function transferAction(id:string,action:"dispatch"|"receive"){
-  if(!supabase)return;setBusy(true);setError("");setNotice("");const {data,error:e1}=await supabase.rpc(action==="dispatch"?"dispatch_stock_transfer":"receive_stock_transfer",{p_transfer_id:id});
+  if(!supabase)return;setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.rpc(action==="dispatch"?"dispatch_stock_transfer":"receive_stock_transfer",{p_transfer_id:id});
   if(e1)setError(e1.message);else{setNotice(action==="dispatch"?"Transfer dispatched; source stock has been issued.":"Transfer received; destination stock has been increased.");await load();}setBusy(false);
  }
  async function postCount(id:string){
-  if(!supabase)return;setBusy(true);setError("");setNotice("");const {data,error:e1}=await supabase.rpc("post_stock_count",{p_stock_count_id:id});
+  if(!supabase)return;setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.rpc("post_stock_count",{p_stock_count_id:id});
   if(e1)setError(e1.message);else{setNotice("Stock count posted and variance movements applied to the stock ledger.");await load();}setBusy(false);
  }
  const itemName=(id:string)=>items.find(x=>x.id===id)?.sku??"Unknown item";
