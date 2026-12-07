@@ -91,7 +91,6 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   if(!balance||Number(balance.quantity_on_hand)<qty){setError("Return quantity exceeds available warehouse stock.");return;}
   if(!returnDraft.reason.trim()){setError("Enter the supplier return reason.");return;}
   setBusy(true);setError("");setNotice("");
-  const {data:{user}}=await supabase.auth.getUser();
   const ref="SR-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
   const {data:result,error:insertError}=await supabase.rpc("post_supplier_stock_return",{p_item_id:returnDraft.item_id,p_warehouse_id:returnDraft.warehouse_id,p_quantity:qty,p_unit_cost:cost,p_lot_id:returnDraft.lot_id||null,p_bin_id:returnDraft.bin_id||null,p_serial_ids:returnDraft.serial_ids,p_movement_date:returnDraft.return_date,p_reference:ref,p_notes:supplier.name+" · "+returnDraft.reason.trim()});
   if(insertError)setError(insertError.message);else{setNotice("Supplier return "+ref+" posted with lot/bin/serial traceability. "+(result?.serials_returned??0)+" serials marked returned.");setReturnDraft({...returnDraft,item_id:"",quantity:"1",unit_cost:"0",reason:"",lot_id:"",bin_id:"",serial_ids:[]});await load();}
