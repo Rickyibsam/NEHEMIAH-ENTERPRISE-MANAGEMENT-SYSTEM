@@ -3,10 +3,11 @@ import { CalendarCheck, Clock3, Plus, RefreshCw, Users } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
 
-type Company={id:string;name:string};
-type Branch={id:string;company_id:string;name:string};
+type Company={id:string;name:string;country_code:string|null;city:string|null};
+type Branch={id:string;company_id:string;name:string;country_code:string|null;city:string|null};
 type Department={id:string;company_id:string|null;name:string};
-type Employee={id:string;person_id:string;employee_no:string;job_title:string|null;department_id:string|null;employment_type:string|null;hire_date:string|null;salary_currency:string|null;salary_amount:number|null;status:string;person:{first_name:string;last_name:string|null;email:string|null;phone:string|null;company_id:string|null;branch_id:string|null}};
+type Employee={id:string;person_id:string;employee_no:string;job_title:string|null;department_id:string|null;employment_type:string|null;hire_date:string|null;salary_currency:string|null;salary_amount:number|null;work_country_code:string|null;work_city:string|null;status:string;person:{first_name:string;last_name:string|null;email:string|null;phone:string|null;company_id:string|null;branch_id:string|null;residence_country_code:string|null;residence_city:string|null}};
+type Country={country_code:string;country_name:string};
 type Attendance={id:string;employee_id:string;work_date:string;check_in:string|null;check_out:string|null;status:string;notes:string|null};
 type Leave={id:string;employee_id:string;leave_type:string;start_date:string;end_date:string;reason:string|null;status:string;created_at:string};
 
@@ -20,24 +21,27 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
  const [employees,setEmployees]=useState<Employee[]>([]);
  const [attendance,setAttendance]=useState<Attendance[]>([]);
  const [leaves,setLeaves]=useState<Leave[]>([]);
- const [draft,setDraft]=useState({company_id:"",branch_id:"",first_name:"",last_name:"",email:"",phone:"",department_id:"",job_title:"",employment_type:"full_time",hire_date:"",salary_currency:"USD",salary_amount:""});
+ const [countries,setCountries]=useState<Country[]>([]);
+ const emptyDraft={company_id:"",branch_id:"",first_name:"",last_name:"",email:"",phone:"",department_id:"",job_title:"",employment_type:"full_time",hire_date:"",salary_currency:"USD",salary_amount:"",residence_country_code:"",residence_city:"",residence_region:"",work_country_code:"",work_city:"",work_region_code:""};
+ const [draft,setDraft]=useState(emptyDraft);
  const [attendanceDraft,setAttendanceDraft]=useState({employee_id:"",work_date:new Date().toISOString().slice(0,10),status:"present",check_in:"",check_out:"",notes:""});
  const [leaveDraft,setLeaveDraft]=useState({employee_id:"",leave_type:"annual",start_date:"",end_date:"",reason:""});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,br,de,em,at,lv]=await Promise.all([
-   supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
-   supabase.from("branches").select("id,company_id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
+  const [co,br,de,em,at,lv,countryResult]=await Promise.all([
+   supabase.from("companies").select("id,name,country_code,city").eq("tenant_id",tenantId).order("name"),
+   supabase.from("branches").select("id,company_id,name,country_code,city").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
    supabase.from("departments").select("id,company_id,name").eq("tenant_id",tenantId).order("name"),
-   supabase.from("employees").select("id,person_id,employee_no,job_title,department_id,employment_type,hire_date,salary_currency,salary_amount,status,people!inner(first_name,last_name,email,phone,company_id,branch_id)").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
+   supabase.from("employees").select("id,person_id,employee_no,job_title,department_id,employment_type,hire_date,salary_currency,salary_amount,work_country_code,work_city,status,people!inner(first_name,last_name,email,phone,company_id,branch_id,residence_country_code,residence_city)").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
    supabase.from("attendance").select("id,employee_id,work_date,check_in,check_out,status,notes").eq("tenant_id",tenantId).order("work_date",{ascending:false}).limit(100),
-   supabase.from("leave_requests").select("id,employee_id,leave_type,start_date,end_date,reason,status,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100)
+   supabase.from("leave_requests").select("id,employee_id,leave_type,start_date,end_date,reason,status,created_at").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
+   supabase.from("country_master").select("country_code,country_name").eq("is_active",true).order("country_name")
   ]);
-  const failed=[co,br,de,em,at,lv].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  const failed=[co,br,de,em,at,lv,countryResult].find(x=>x.error);if(failed?.error)setError(failed.error.message);
   setCompanies(co.data??[]);setBranches(br.data??[]);setDepartments(de.data??[]);
   setEmployees((em.data??[]).map((e:any)=>({...e,person:e.people})));
-  setAttendance(at.data??[]);setLeaves(lv.data??[]);setLoading(false);
+  setAttendance(at.data??[]);setLeaves(lv.data??[]);setCountries((countryResult.data??[]) as Country[]);setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
  const branchOptions=branches.filter(b=>b.company_id===draft.company_id);
@@ -48,12 +52,12 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
   const salary=draft.salary_amount.trim()?Number(draft.salary_amount):null;
   if(salary!==null&&(!Number.isFinite(salary)||salary<0)){setError("Salary must be a valid non-negative amount.");return;}
   setBusy(true);setError("");setNotice("");
-  const {data:person,error:personError}=await supabase.from("people").insert({tenant_id:tenantId,company_id:draft.company_id||null,branch_id:draft.branch_id||null,first_name:draft.first_name.trim(),last_name:draft.last_name.trim()||null,email:draft.email.trim()||null,phone:draft.phone.trim()||null,person_type:"employee",status:"active"}).select("id").single();
+  const {data:person,error:personError}=await supabase.from("people").insert({tenant_id:tenantId,company_id:draft.company_id||null,branch_id:draft.branch_id||null,first_name:draft.first_name.trim(),last_name:draft.last_name.trim()||null,email:draft.email.trim()||null,phone:draft.phone.trim()||null,residence_country_code:draft.residence_country_code,residence_city:draft.residence_city.trim()||null,residence_region:draft.residence_region.trim()||null,person_type:"employee",status:"active"}).select("id").single();
   if(personError){setError(personError.message);setBusy(false);return;}
   const employeeNo=`EMP-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${Math.random().toString(36).slice(2,5).toUpperCase()}`;
-  const {error:employeeError}=await supabase.from("employees").insert({tenant_id:tenantId,person_id:person.id,employee_no:employeeNo,department_id:draft.department_id||null,job_title:draft.job_title.trim()||null,employment_type:draft.employment_type,hire_date:draft.hire_date||null,salary_currency:draft.salary_currency.toUpperCase(),salary_amount:salary,status:"active"});
+  const {error:employeeError}=await supabase.from("employees").insert({tenant_id:tenantId,person_id:person.id,employee_no:employeeNo,department_id:draft.department_id||null,job_title:draft.job_title.trim()||null,employment_type:draft.employment_type,hire_date:draft.hire_date||null,salary_currency:draft.salary_currency.toUpperCase(),salary_amount:salary,work_country_code:draft.work_country_code,work_city:draft.work_city.trim(),work_region_code:draft.work_region_code.trim()||null,status:"active"});
   if(employeeError){setError("Person record saved, but employee profile could not be created: "+employeeError.message);}
-  else{setDraft({company_id:"",branch_id:"",first_name:"",last_name:"",email:"",phone:"",department_id:"",job_title:"",employment_type:"full_time",hire_date:"",salary_currency:"USD",salary_amount:""});setNotice("Employee and linked person profile created.");}
+  else{setDraft(emptyDraft);setNotice("Employee and linked person profile created.");}
   await load();setBusy(false);
  }
  async function recordAttendance(e:FormEvent<HTMLFormElement>){
@@ -87,8 +91,14 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
   <div className="supply-summary"><div><span>Employees</span><strong>{employees.length}</strong></div><div><span>Active employees</span><strong>{employees.filter(e=>e.status==="active").length}</strong></div><div><span>Attendance entries</span><strong>{attendance.length}</strong></div><div><span>Pending leave</span><strong>{leaves.filter(l=>l.status==="pending").length}</strong></div></div>
   {tab==="Employees"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Employee register</h3><p>Every employee is linked to a single person master record.</p></div></div>
    <form className="platform-form" onSubmit={createEmployee}><strong>Add employee</strong><div className="platform-form-grid">
-    <label>Company<select required value={draft.company_id} onChange={e=>setDraft({...draft,company_id:e.target.value,branch_id:""})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-    <label>Branch<select value={draft.branch_id} onChange={e=>setDraft({...draft,branch_id:e.target.value})}><option value="">Company-wide</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+    <label>Company<select required value={draft.company_id} onChange={e=>{const c=companies.find(x=>x.id===e.target.value);setDraft({...draft,company_id:e.target.value,branch_id:"",work_country_code:c?.country_code??"",work_city:c?.city??""});}}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Branch<select value={draft.branch_id} onChange={e=>{const b=branches.find(x=>x.id===e.target.value);setDraft({...draft,branch_id:e.target.value,work_country_code:b?.country_code??draft.work_country_code,work_city:b?.city??draft.work_city});}}><option value="">Company-wide</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+    <label>Residence country<select required value={draft.residence_country_code} onChange={e=>setDraft({...draft,residence_country_code:e.target.value})}><option value="">Select country</option>{countries.map(c=><option key={c.country_code} value={c.country_code}>{c.country_name} ({c.country_code})</option>)}</select></label>
+    <label>Residence city<input value={draft.residence_city} onChange={e=>setDraft({...draft,residence_city:e.target.value})}/></label>
+    <label>Residence state / region<input value={draft.residence_region} onChange={e=>setDraft({...draft,residence_region:e.target.value})}/></label>
+    <label>Physical work country<select required value={draft.work_country_code} onChange={e=>setDraft({...draft,work_country_code:e.target.value})}><option value="">Select work country</option>{countries.map(c=><option key={c.country_code} value={c.country_code}>{c.country_name} ({c.country_code})</option>)}</select></label>
+    <label>Physical work city<input required value={draft.work_city} onChange={e=>setDraft({...draft,work_city:e.target.value})}/></label>
+    <label>Work state / region<input value={draft.work_region_code} onChange={e=>setDraft({...draft,work_region_code:e.target.value})}/></label>
     <label>First name<input required value={draft.first_name} onChange={e=>setDraft({...draft,first_name:e.target.value})}/></label>
     <label>Last name<input value={draft.last_name} onChange={e=>setDraft({...draft,last_name:e.target.value})}/></label>
     <label>Email<input type="email" value={draft.email} onChange={e=>setDraft({...draft,email:e.target.value})}/></label>
