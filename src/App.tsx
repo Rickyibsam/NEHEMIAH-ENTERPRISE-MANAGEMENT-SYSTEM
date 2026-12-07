@@ -83,6 +83,7 @@ function DashboardApp() {
   const isOverview = active === "Overview";
   const isModules = active === "Module centre";
   const select = (name: string) => { setActive(name); setActiveSubmodule(""); setMenuOpen(false); };
+  const goToCreate = (moduleName: string, submodule = "") => { setActive(moduleName); setActiveSubmodule(submodule); if (moduleName === "Finance") setFinanceSection("Journal Entry & Posting"); setMenuOpen(false); };
 
   return <div className="app-shell">
     <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
@@ -107,7 +108,18 @@ function DashboardApp() {
             <section className="panel activity-panel"><div className="panel-heading"><div><h2>Recent activity</h2><p>Latest updates from your workspace</p></div><button className="text-button" onClick={() => select("Activity log")}>View all <ArrowUpRight size={14}/></button></div><div className="activity-list"><p className="empty-state">Live activity feed will appear here after business workflows are connected to the database. No sample transactions are shown.</p></div></section></div>
           <div className="section-heading"><div><h2>Enterprise modules</h2><p>Your connected business capabilities</p></div><button className="text-button" onClick={() => select("Module centre")}>Explore all modules <ArrowUpRight size={14}/></button></div>
           <div className="module-grid">{modules.slice(0,4).map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.route)}/>)}</div>
-        </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : ["Finance","Finance & Accounting"].includes(active) ? <>
+        </> : isModules ? <><div className="module-toolbar"><div className="module-search"><Search size={16}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Filter modules..."/></div><span>{filtered.length} capabilities</span></div><div className="module-grid full">{filtered.map(m => <ModuleCard key={m.name} item={m} onClick={() => select(m.name)}/>)}</div></> : active === "Create new" ? <section className="panel platform-panel"><div className="panel-heading"><div><h2>Create a business record</h2><p>Choose what you want to create. NEHEMIAH will open the matching module and its correct entry form.</p></div></div><div className="module-grid full">{[
+          {label:"Company",module:"Companies & branches",tab:"Companies",detail:"Register a legal entity"},
+          {label:"Branch",module:"Companies & branches",tab:"Branches",detail:"Add an operating location"},
+          {label:"Employee",module:"People",tab:"Employees",detail:"Create an employee record"},
+          {label:"Customer",module:"Sales & CRM",tab:"Customers",detail:"Register a customer"},
+          {label:"Lead",module:"Sales & CRM",tab:"Leads",detail:"Add a sales lead"},
+          {label:"Journal entry",module:"Finance",tab:"Journal Entry & Posting",detail:"Create an accounting journal"},
+          {label:"Payroll run",module:"Payroll",tab:"",detail:"Start a payroll run"},
+          {label:"Purchase order",module:"Procurement",tab:"Purchase orders",detail:"Create a purchase order"},
+          {label:"Project",module:"Projects",tab:"",detail:"Create a project"},
+          {label:"Document",module:"Documents",tab:"",detail:"Register a controlled document"}
+        ].map(action=><button key={action.label} type="button" className="module-card" onClick={()=>goToCreate(action.module,action.tab)}><strong>{action.label}</strong><p>{action.detail}</p><span className="module-card-foot">Open entry form <ArrowUpRight size={14}/></span></button>)}</div></section> : ["Finance","Finance & Accounting"].includes(active) ? <>
           <div className="platform-tabs" role="tablist" aria-label="Finance workspaces">
             {["Banking, Tax & Currency Masters","Journal Entry & Posting","Customer Receipts & Supplier Payments","Bank Reconciliation","Budget & Cost Control"].map(section =>
               <button key={section} type="button" role="tab" aria-selected={financeSection===section} className={financeSection===section?"platform-tab active":"platform-tab"} onClick={()=>setFinanceSection(section)}>{section}</button>
