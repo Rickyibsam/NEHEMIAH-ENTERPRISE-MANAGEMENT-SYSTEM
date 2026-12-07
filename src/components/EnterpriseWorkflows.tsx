@@ -188,7 +188,6 @@ export function SourcingWorkspace(){
   if(e1)setError(e1.message);else{setQuoteLine({...quoteLine,rfq_line_id:"",unit_price:"0",tax_rate:"0",offered_quantity:"1",lead_time_days:""});setNotice("Supplier item offer saved. Quotation subtotal, tax and total were recalculated by the database.");await load();}setBusy(false);
  }
  const supplierName=(id:string)=>suppliers.find(s=>s.id===id)?.name??"Supplier";
- const quoteName=(id:string)=>quotes.find(q=>q.id===id)?.quotation_no??"Quotation";
  const rfqName=(id:string)=>rfqs.find(r=>r.id===id)?.rfq_no??"RFQ";
  return <section className="supply-foundation">
   <div className="platform-hero"><div><div className="project-kicker"><GitBranch size={14}/> PROCUREMENT · COMPETITIVE SOURCING</div><h2>RFQ & tender management</h2><p>Capture RFQ line requirements, supplier item prices, tax and delivery terms, then compare offers before award.</p></div><button className="button button-light" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
