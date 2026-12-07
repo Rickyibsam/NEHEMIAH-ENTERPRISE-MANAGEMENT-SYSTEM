@@ -1,0 +1,68 @@
+name: Restore NEHEMIAH backup to a separate test project
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: GitHub Actions run ID that contains nehemiah-encrypted-backup
+        required: true
+        type: string
+      confirmation:
+        description: Type RESTORE_TO_DEDICATED_FREE_TEST_PROJECT to continue
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore-test:
+    if: ${{ inputs.confirmation == 'RESTORE_TO_DEDICATED_FREE_TEST_PROJECT' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PostgreSQL client and GPG
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
+      - uses: actions/download-artifact@v4
+        with:
+          name: nehemiah-encrypted-backup
+          path: encrypted-backup
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.backup_run_id }}
+      - name: Decrypt and verify backup
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE" || (echo "::error::Missing BACKUP_ENCRYPTION_PASSPHRASE"; exit 1)
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt encrypted-backup/nehemiah-backup.tar.gz.gpg > nehemiah-backup.tar.gz
+          tar -xzf nehemiah-backup.tar.gz
+          pg_restore --list backup/nehemiah.dump >/dev/null
+      - name: Ensure restore target is not production
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_RESTORE_DB_URL: ${{ secrets.SUPABASE_RESTORE_DB_URL }}
+        run: |
+          test -n "$SUPABASE_DB_URL" || (echo "::error::Missing production SUPABASE_DB_URL"; exit 1)
+          test -n "$SUPABASE_RESTORE_DB_URL" || (echo "::error::Missing separate SUPABASE_RESTORE_DB_URL"; exit 1)
+          PROD_HOST=$(node -e 'console.log(new URL(process.env.SUPABASE_DB_URL).host)')
+          TEST_HOST=$(node -e 'console.log(new URL(process.env.SUPABASE_RESTORE_DB_URL).host)')
+          test "$PROD_HOST" != "$TEST_HOST" || (echo "::error::Restore target matches production database; refusing"; exit 1)
+      - name: Restore application database into the dedicated test project
+        env:
+          SUPABASE_RESTORE_DB_URL: ${{ secrets.SUPABASE_RESTORE_DB_URL }}
+        run: |
+          psql "$SUPABASE_RESTORE_DB_URL" -v ON_ERROR_STOP=1 -c "create extension if not exists pgcrypto; create extension if not exists pg_trgm;"
+          pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname="$SUPABASE_RESTORE_DB_URL" backup/nehemiah.dump
+          psql "$SUPABASE_RESTORE_DB_URL" -v ON_ERROR_STOP=1 -c "select count(*) as restored_public_tables from information_schema.tables where table_schema='public';"
+      - name: Restore private document objects into the dedicated test project
+        env:
+          SUPABASE_RESTORE_URL: ${{ secrets.SUPABASE_RESTORE_URL }}
+          SUPABASE_RESTORE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_RESTORE_SERVICE_ROLE_KEY }}
+          BACKUP_BUCKET: nehemiah-documents
+        run: node scripts/restore-supabase-storage.mjs
+      - name: Clean up decrypted backup files
+        if: always()
+        run: rm -f nehemiah-backup.tar.gz backup/nehemiah.dump
