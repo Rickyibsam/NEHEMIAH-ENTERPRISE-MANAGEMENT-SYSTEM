@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {FileText,Plus,RefreshCw,HardHat,Calculator,Building2,CalendarClock,Upload,Download,ShieldCheck} from "lucide-react";
 import {supabase} from "../lib/supabase";
 import {useTenant} from "./AuthGate";
@@ -181,9 +181,6 @@ export function AssetLifecycleWorkspace(){
  <p className="platform-footnote">Posting requires valid company chart-of-account mappings, an open fiscal period, and both asset and finance approval permissions. Depreciation uses a monthly straight-line convention; local accounting policy must confirm useful lives, residual values and timing.</p></section>;
 }
 
-type JournalEntryRow={id:string;company_id:string|null;entry_date:string;currency:string};
-type JournalLineRow={journal_entry_id:string;account_id:string;debit:number;credit:number};
-type ReportAccount={id:string;account_code:string;name:string;account_type:string};
 export function ConsolidatedReporting(){
  const {id:tenantId}=useTenant();
  const [companies,setCompanies]=useState<Company[]>([]);const [accounts,setAccounts]=useState<Account[]>([]);
