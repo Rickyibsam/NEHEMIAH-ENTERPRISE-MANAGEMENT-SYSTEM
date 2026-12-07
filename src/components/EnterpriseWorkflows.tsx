@@ -32,7 +32,7 @@ export function InventoryControl(){
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("items").select("id,sku,name").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
    supabase.from("warehouses").select("id,company_id,name,code").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
-   supabase.from("units_of_measure").select("id,code,name,dimension").eq("tenant_id",tenantId).order("code"),
+   supabase.from("units_of_measure").select("id,code,name,dimension,decimal_places").eq("tenant_id",tenantId).order("code"),
    supabase.from("warehouse_bins").select("id,warehouse_id,code,name,bin_type").eq("tenant_id",tenantId).order("code"),
    supabase.from("stock_transfers").select("id,transfer_no,status,transfer_date,source_warehouse_id,destination_warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
    supabase.from("stock_counts").select("id,count_no,status,count_date,warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
