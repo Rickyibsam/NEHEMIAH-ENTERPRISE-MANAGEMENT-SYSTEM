@@ -21,11 +21,11 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Requisitions"|"Purchase orders"|"Goods receipts"|"Stock ledger"|"Supplier bills & ledger"|"Supplier returns"|"Supplier credit notes">(initialTab);
  useEffect(()=>setTab(initialTab),[initialTab]);
- const [companies,setCompanies]=useState<Company[]>([]);const [suppliers,setSuppliers]=useState<Supplier[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);const [lots,setLots]=useState<any[]>([]);const [bins,setBins]=useState<any[]>([]);
+ const [companies,setCompanies]=useState<Company[]>([]);const [suppliers,setSuppliers]=useState<Supplier[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);const [lots,setLots]=useState<any[]>([]);const [bins,setBins]=useState<any[]>([]);const [serials,setSerials]=useState<any[]>([]);
  const [requisitions,setRequisitions]=useState<Requisition[]>([]);const [orders,setOrders]=useState<PO[]>([]);const [lines,setLines]=useState<POLine[]>([]);const [receipts,setReceipts]=useState<Receipt[]>([]);const [stock,setStock]=useState<Stock[]>([]);
  const [bills,setBills]=useState<Bill[]>([]);const [settlements,setSettlements]=useState<Settlement[]>([]);const [returns,setReturns]=useState<SupplierReturn[]>([]);
  const [billDraft,setBillDraft]=useState({company_id:"",supplier_id:"",bill_no:"",supplier_invoice_no:"",bill_date:new Date().toISOString().slice(0,10),due_date:"",currency:"USD",total:"0"});
- const [returnDraft,setReturnDraft]=useState({company_id:"",supplier_id:"",warehouse_id:"",item_id:"",quantity:"1",unit_cost:"0",return_date:new Date().toISOString().slice(0,10),reason:""});
+ const [returnDraft,setReturnDraft]=useState({company_id:"",supplier_id:"",warehouse_id:"",item_id:"",quantity:"1",unit_cost:"0",return_date:new Date().toISOString().slice(0,10),reason:"",lot_id:"",bin_id:"",serial_ids:[] as string[]});
  const [req,setReq]=useState({company_id:"",required_date:"",purpose:""});
  const [po,setPo]=useState({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});
  const [receipt,setReceipt]=useState({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});
@@ -33,13 +33,13 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,su,it,wh,lotRes,binRes,rq,poRes,ln,gr,st,bi,se,ret]=await Promise.all([
+  const [co,su,it,wh,lotRes,binRes,serialRes,rq,poRes,ln,gr,st,bi,se,ret]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("suppliers").select("id,company_id,name").eq("tenant_id",tenantId).eq("status","active").order("name"),
    supabase.from("items").select("id,sku,name,standard_cost,tracking_method").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
    supabase.from("warehouses").select("id,company_id,branch_id,name").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
    supabase.from("item_lots").select("id,item_id,lot_number,expiry_date,status").eq("tenant_id",tenantId).eq("status","active").order("lot_number"),
-   supabase.from("warehouse_bins").select("id,warehouse_id,code,name").eq("tenant_id",tenantId).order("code"),
+   supabase.from("warehouse_bins").select("id,warehouse_id,code,name").eq("tenant_id",tenantId).order("code"),\n   supabase.from("item_serial_numbers").select("id,item_id,serial_number,status,warehouse_id,bin_id,lot_id").eq("tenant_id",tenantId),
    supabase.from("purchase_requisitions").select("id,company_id,requisition_no,request_date,required_date,purpose,status").eq("tenant_id",tenantId).order("request_date",{ascending:false}),
    supabase.from("purchase_orders").select("id,company_id,supplier_id,po_no,order_date,expected_date,currency,status,subtotal,tax_total,total").eq("tenant_id",tenantId).order("order_date",{ascending:false}),
    supabase.from("purchase_order_lines").select("id,purchase_order_id,item_id,line_no,quantity,unit_price,tax_rate,line_total").eq("tenant_id",tenantId),
@@ -49,8 +49,8 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    supabase.from("finance_settlements").select("id,supplier_bill_id,settlement_no,settlement_date,amount,status").eq("tenant_id",tenantId).eq("settlement_type","supplier_payment").order("settlement_date",{ascending:false}),
    supabase.from("stock_movements").select("id,item_id,warehouse_id,quantity,unit_cost,movement_date,notes").eq("tenant_id",tenantId).eq("reference_type","supplier_return").order("movement_date",{ascending:false})
   ]);
-  const failed=[co,su,it,wh,lotRes,binRes,rq,poRes,ln,gr,st,bi,se,ret].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setSuppliers(su.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setLots(lotRes.data??[]);setBins(binRes.data??[]);setRequisitions(rq.data??[]);setOrders(poRes.data??[]);setLines(ln.data??[]);setReceipts(gr.data??[]);setStock(st.data??[]);setBills(bi.data??[]);setSettlements(se.data??[]);setReturns(ret.data??[]);setLoading(false);
+  const failed=[co,su,it,wh,lotRes,binRes,serialRes,rq,poRes,ln,gr,st,bi,se,ret].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setSuppliers(su.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setLots(lotRes.data??[]);setBins(binRes.data??[]);setSerials(serialRes.data??[]);setRequisitions(rq.data??[]);setOrders(poRes.data??[]);setLines(ln.data??[]);setReceipts(gr.data??[]);setStock(st.data??[]);setBills(bi.data??[]);setSettlements(se.data??[]);setReturns(ret.data??[]);setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
  const companyName=(id:string|null)=>id?companies.find(c=>c.id===id)?.name??"Company":"Tenant-wide";
@@ -61,7 +61,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const eligibleSuppliers=suppliers.filter(s=>s.company_id===po.company_id);
  const eligibleWarehouses=warehouses.filter(w=>w.company_id===orders.find(o=>o.id===receipt.purchase_order_id)?.company_id);
  const receiptOrder=orders.find(o=>o.id===receipt.purchase_order_id);const receiptLine=receiptOrder?lines.find(l=>l.purchase_order_id===receiptOrder.id):undefined;const receiptItem=items.find(i=>i.id===receiptLine?.item_id);
- const eligibleReceiptLots=lots.filter(l=>l.item_id===receiptLine?.item_id&&(!l.expiry_date||l.expiry_date>=new Date().toISOString().slice(0,10)));const eligibleReceiptBins=bins.filter(b=>b.warehouse_id===receipt.warehouse_id);
+ const eligibleReceiptLots=lots.filter(l=>l.item_id===receiptLine?.item_id&&(!l.expiry_date||l.expiry_date>=new Date().toISOString().slice(0,10)));const eligibleReceiptBins=bins.filter(b=>b.warehouse_id===receipt.warehouse_id);\n const returnItem=items.find(i=>i.id===returnDraft.item_id);const returnLots=lots.filter(l=>l.item_id===returnDraft.item_id&&l.status==="active");const returnBins=bins.filter(b=>b.warehouse_id===returnDraft.warehouse_id);const returnSerials=serials.filter(x=>x.item_id===returnDraft.item_id&&x.status==="available"&&x.warehouse_id===returnDraft.warehouse_id&&x.bin_id===(returnDraft.bin_id||null)&&x.lot_id===(returnDraft.lot_id||null));
  const orderLines=(id:string)=>lines.filter(l=>l.purchase_order_id===id);
  async function createRequisition(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;setBusy(true);setError("");setNotice("");
@@ -91,8 +91,8 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   setBusy(true);setError("");setNotice("");
   const {data:{user}}=await supabase.auth.getUser();
   const ref="SR-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
-  const {error:insertError}=await supabase.from("stock_movements").insert({tenant_id:tenantId,item_id:returnDraft.item_id,warehouse_id:returnDraft.warehouse_id,movement_type:"issue",quantity:qty,unit_cost:cost,reference_type:"supplier_return",movement_date:new Date(returnDraft.return_date+"T12:00:00").toISOString(),created_by:user?.id??null,notes:ref+" · "+supplier.name+" · "+returnDraft.reason.trim()});
-  if(insertError)setError(insertError.message);else{setNotice("Supplier return "+ref+" posted to the stock ledger. Inventory quantity has been reduced.");setReturnDraft({...returnDraft,item_id:"",quantity:"1",unit_cost:"0",reason:""});await load();}
+  const {data:result,error:insertError}=await supabase.rpc("post_supplier_stock_return",{p_item_id:returnDraft.item_id,p_warehouse_id:returnDraft.warehouse_id,p_quantity:qty,p_unit_cost:cost,p_lot_id:returnDraft.lot_id||null,p_bin_id:returnDraft.bin_id||null,p_serial_ids:returnDraft.serial_ids,p_movement_date:returnDraft.return_date,p_reference:ref,p_notes:supplier.name+" · "+returnDraft.reason.trim()});
+  if(insertError)setError(insertError.message);else{setNotice("Supplier return "+ref+" posted with lot/bin/serial traceability. "+(result?.serials_returned??0)+" serials marked returned.");setReturnDraft({...returnDraft,item_id:"",quantity:"1",unit_cost:"0",reason:"",lot_id:"",bin_id:"",serial_ids:[]});await load();}
   setBusy(false);
  }
  async function createSupplierBill(e:FormEvent<HTMLFormElement>){
@@ -190,10 +190,10 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
     <label>Quantity<input required type="number" min="0.0001" step="0.0001" max={stock.find(s=>s.item_id===returnDraft.item_id&&s.warehouse_id===returnDraft.warehouse_id)?.quantity_on_hand??undefined} value={returnDraft.quantity} onChange={e=>setReturnDraft({...returnDraft,quantity:e.target.value})}/></label>
     <label>Unit cost<input required type="number" min="0" step="0.0001" value={returnDraft.unit_cost} onChange={e=>setReturnDraft({...returnDraft,unit_cost:e.target.value})}/></label>
     <label>Return date<input required type="date" value={returnDraft.return_date} onChange={e=>setReturnDraft({...returnDraft,return_date:e.target.value})}/></label>
-    <label>Reason<input required value={returnDraft.reason} onChange={e=>setReturnDraft({...returnDraft,reason:e.target.value})} placeholder="Damaged / incorrect / excess goods"/></label>
+    <label>Reason<input required value={returnDraft.reason} onChange={e=>setReturnDraft({...returnDraft,reason:e.target.value})} placeholder="Damaged / incorrect / excess goods"/></label>\n    {returnItem?.tracking_method==="lot"||returnItem?.tracking_method==="lot_serial"?<label>Batch / lot<select required value={returnDraft.lot_id} onChange={e=>setReturnDraft({...returnDraft,lot_id:e.target.value,serial_ids:[]})}><option value="">Select lot</option>{returnLots.map(l=><option key={l.id} value={l.id}>{l.lot_number}</option>)}</select></label>:null}\n    <label>Warehouse bin<select value={returnDraft.bin_id} onChange={e=>setReturnDraft({...returnDraft,bin_id:e.target.value,serial_ids:[]})}><option value="">Warehouse default</option>{returnBins.map(b=><option key={b.id} value={b.id}>{b.code} · {b.name}</option>)}</select></label>\n    {returnItem?.tracking_method==="serial"||returnItem?.tracking_method==="lot_serial"?<label>Serial numbers<select multiple required value={returnDraft.serial_ids} onChange={e=>setReturnDraft({...returnDraft,serial_ids:Array.from(e.target.selectedOptions).map(o=>o.value)})}>{returnSerials.map(x=><option key={x.id} value={x.id}>{x.serial_number}</option>)}</select><small>Select exactly the supplier return quantity.</small></label>:null}
    </div><p className="platform-footnote">Available quantity: {Number(stock.find(s=>s.item_id===returnDraft.item_id&&s.warehouse_id===returnDraft.warehouse_id)?.quantity_on_hand??0).toLocaleString()}</p><button className="button button-gold" disabled={busy}><PackageCheck size={14}/> Post supplier return</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Date</th><th>Return reference / supplier / reason</th><th>Item</th><th>Warehouse</th><th>Quantity</th><th>Unit cost</th></tr></thead><tbody>{returns.map(r=><tr key={r.id}><td>{new Date(r.movement_date).toLocaleDateString()}</td><td>{r.notes||"Supplier return"}</td><td>{itemName(r.item_id)}</td><td>{warehouseName(r.warehouse_id)}</td><td>{r.quantity}</td><td>{Number(r.unit_cost??0).toFixed(4)}</td></tr>)}{!returns.length&&<tr><td colSpan={6}>No supplier returns recorded.</td></tr>}</tbody></table></div>
-   <p className="platform-footnote">This workflow posts a stock issue with a supplier-return reference. It does not create a supplier credit note or change the supplier bill balance; financial credit notes must be entered and reconciled separately.</p>
+   <p className="platform-footnote">This workflow posts an atomic stock issue with lot, bin and serial traceability. It does not create a supplier credit note or change the supplier bill balance; financial credit notes must be entered and reconciled separately.</p>
   </section>}
   {tab==="Supplier bills & ledger"&&<section className="panel platform-panel">
    <div className="panel-heading"><div><h3>Supplier bills & vendor ledger</h3><p>Register supplier invoices, track outstanding balances and review posted payments from the Finance settlement register.</p></div></div>
