@@ -4,14 +4,21 @@
 @media(max-width:1100px){.sidebar{width:230px}.main-area{margin-left:230px}.page-content{padding:28px 24px 16px}.topbar{padding:0 24px}.stat-grid{grid-template-columns:repeat(2,1fr)}.content-grid{grid-template-columns:1fr}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.sidebar{transform:translateX(-100%);transition:transform .22s;width:270px}.sidebar.sidebar-open{transform:translateX(0)}.scrim{display:block;position:fixed;inset:0;background:#15191dcc;border:0;z-index:15}.main-area{margin-left:0}.topbar{height:60px;padding:0 16px}.mobile-menu{display:block;border:0;background:transparent;color:#52595d;padding:4px}.top-left{display:flex;align-items:center;gap:10px}.top-actions{gap:10px}.global-search{width:36px;border:0;padding:0;justify-content:center}.global-search input,.global-search kbd{display:none}.welcome-row{align-items:flex-start;gap:15px;flex-direction:column}.welcome-row h1{font-size:23px}.page-content{padding:24px 16px 14px}.stat-grid{gap:9px}.stat-card{padding:13px}.stat-value{font-size:20px}.content-grid{gap:11px}.panel{padding:14px}.activity-row time{display:none}.module-grid,.module-grid.full{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.module-card{padding:11px}.module-card-top{align-items:flex-start;gap:6px;flex-direction:column}.module-toolbar{gap:10px}.module-search{width:100%}.footer{gap:9px;flex-wrap:wrap}.footer span:last-child{display:none}.breadcrumb{font-size:10px}.mobile-close{display:block;margin-left:auto;border:0;background:transparent;color:#b8bcba}}
 @media(max-width:390px){.stat-grid{grid-template-columns:1fr 1fr}.module-grid,.module-grid.full{grid-template-columns:1fr}.welcome-actions{width:100%}.welcome-actions .button{flex:1;justify-content:center}}
-/* Existing ERP component styles continue below. */
+
 
 /* Project & Construction Management workspace */
 .project-workspace{display:flex;flex-direction:column;gap:15px}.project-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px 24px;border:1px solid #e7e2d7;border-radius:11px;background:linear-gradient(115deg,#fff 0%,#f8f5ed 100%)}.project-kicker{display:flex;align-items:center;gap:7px;color:#9a783e;font-size:9px;font-weight:700;letter-spacing:1.4px}.project-hero h2{font:800 21px Manrope;margin:8px 0 6px;color:#292e31}.project-hero p{font-size:10px;color:#838b8e;margin:0;max-width:620px;line-height:1.6}.project-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid #e4e6e6;padding-bottom:1px}.project-tab{white-space:nowrap;background:transparent;border:0;border-bottom:2px solid transparent;padding:10px 12px;color:#81898d;font-size:9px}.project-tab.selected{color:#8f6e35;border-bottom-color:#c6a15b;font-weight:700}.project-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.project-kpi{background:#fff;border:1px solid #e8e9e9;border-radius:9px;padding:15px}.project-kpi span,.project-kpi small{display:block;color:#858d91;font-size:9px}.project-kpi strong{display:block;font:800 21px Manrope;color:#303538;margin:9px 0 5px;overflow-wrap:anywhere}.project-section-head{display:flex;justify-content:space-between;align-items:center;margin:4px 0 -5px}.project-section-head h3{font:700 13px Manrope;margin:0 0 4px}.project-section-head p{font-size:9px;color:#899195;margin:0}.project-list{display:flex;flex-direction:column;gap:8px}.project-line{display:grid;grid-template-columns:minmax(190px,1.5fr) minmax(110px,1fr) minmax(110px,.8fr) auto;align-items:center;gap:18px;background:#fff;border:1px solid #e8e9e9;border-radius:9px;padding:13px 15px}.project-line-main{display:flex;align-items:center;gap:10px;min-width:0}.project-line-icon{width:34px;height:34px;flex-shrink:0;border-radius:9px;background:#f5f0e5;color:#a58445;display:grid;place-items:center}.project-line-main strong,.project-line-main span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.project-line-main strong{font-size:10px;color:#343a3d}.project-line-main span{font-size:8px;color:#92999d;margin-top:4px}.project-line-progress>div:first-child{display:flex;justify-content:space-between;font-size:8px;color:#899195;margin-bottom:7px}.project-line-progress strong{color:#4d5559}.progress-track{height:5px;border-radius:5px;background:#eef0ef;overflow:hidden}.progress-track i{height:100%;display:block;background:#c6a15b;border-radius:5px}.project-line-budget span,.project-line-budget small{display:block;font-size:8px;color:#969da0}.project-line-budget strong{display:block;font:700 11px Manrope;color:#3a4043;margin:4px 0}.project-status{font-size:8px;padding:5px 8px;border-radius:20px;white-space:nowrap;background:#f3f0e8;color:#92733d}.project-status.in-progress{background:#eaf4ef;color:#44866b}.project-status.on-hold{background:#f8eeee;color:#a76767}.project-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.project-feature{padding:16px}.project-feature>svg{color:#a98748;width:20px;height:20px;margin-bottom:10px}.project-feature strong{display:block;font:700 11px Manrope}.project-feature p{font-size:9px;color:#8a9296;line-height:1.6;min-height:42px}.project-feature button{border:0;background:transparent;color:#9a783e;font-size:9px;font-weight:700;padding:0;display:flex;align-items:center;gap:5px}.project-register-toolbar{display:flex;align-items:center;gap:10px}.project-register-toolbar input{height:36px;min-width:200px;flex:1;border:1px solid #e6e8e8;border-radius:7px;padding:0 11px;font-size:9px;outline:none}.project-register-toolbar select,.project-form-grid input,.project-form-grid select{height:36px;border:1px solid #e6e8e8;border-radius:7px;background:#fff;padding:0 10px;font-size:9px;color:#4c5559;outline:none}.project-register-toolbar>span{font-size:9px;color:#90979a;white-space:nowrap}.project-create{padding:18px}.project-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:17px}.project-form-grid label{display:flex;flex-direction:column;gap:6px;font-size:9px;font-weight:600;color:#687175}.project-form-grid input,.project-form-grid select{width:100%;font-weight:400}.project-form-actions{display:flex;justify-content:flex-end;margin-top:17px}.project-coming{min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px}.project-coming h3{font:700 17px Manrope;margin:12px 0 6px}.project-coming>p{font-size:10px;line-height:1.7;color:#8a9296;max-width:480px}.project-coming-points{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:12px}.project-coming-points span{display:flex;align-items:center;gap:5px;font-size:8px;color:#678775}.project-note{display:flex;align-items:center;gap:7px;color:#927b50;font-size:8px;background:#f7f3e9;border:1px solid #eee5d2;border-radius:7px;padding:10px 12px}.project-note svg{flex-shrink:0}
 @media(max-width:1050px){.project-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.project-line{grid-template-columns:minmax(160px,1.4fr) minmax(100px,1fr) auto}.project-line-budget{display:none}}
 @media(max-width:700px){.project-hero{align-items:flex-start;flex-direction:column;padding:17px}.project-hero h2{font-size:18px}.project-kpis{gap:8px}.project-kpi{padding:12px}.project-kpi strong{font-size:18px}.project-line{grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px}.project-line-progress{grid-column:1/-1;grid-row:2}.project-line-budget{display:none}.project-status{grid-column:2;grid-row:1}.project-feature-grid{grid-template-columns:1fr}.project-form-grid{grid-template-columns:1fr 1fr}.project-register-toolbar{flex-wrap:wrap}.project-register-toolbar input{flex-basis:100%}.project-section-head{align-items:flex-start;gap:8px}.project-coming-points{flex-direction:column;align-items:flex-start}}
 @media(max-width:420px){.project-form-grid{grid-template-columns:1fr}.project-kpi strong{font-size:16px}.project-status{font-size:7px}}
-/* All subsequent original ERP rules are retained; palette overrides are consolidated at the end. */
+
+
+/* Project workflow data-entry panels */
+.project-data-panel{padding:18px;min-width:0}.project-data-panel .panel-heading{align-items:flex-start;margin-bottom:15px}.project-data-panel .panel-heading h3{font:700 14px Manrope;margin:0 0 5px}.project-data-panel .panel-heading p{font-size:9px;color:#899195;margin:0}.inline-entry-form{display:grid;grid-template-columns:minmax(180px,2fr) minmax(140px,1.2fr) minmax(130px,1fr) auto;gap:8px;align-items:center;margin:14px 0 16px}.inline-entry-form input,.inline-entry-form select{height:36px;min-width:0;width:100%;border:1px solid #e5e7e7;border-radius:7px;padding:0 10px;background:#fff;font:9px Manrope;color:#4c5559;outline:none}.inline-entry-form input:focus,.inline-entry-form select:focus{border-color:#c6a15b;box-shadow:0 0 0 2px #c6a15b20}.inline-entry-form .button{height:36px;white-space:nowrap}.data-table-wrap{width:100%;overflow-x:auto;border:1px solid #eceeee;border-radius:8px}.project-data-table{width:100%;border-collapse:collapse;min-width:650px;text-align:left}.project-data-table th{background:#f8f8f6;color:#81898d;font-size:8px;font-weight:700;letter-spacing:.3px;padding:11px 12px;white-space:nowrap}.project-data-table td{padding:11px 12px;border-top:1px solid #eff0ef;color:#596165;font-size:9px}.project-data-table td strong{color:#343a3d}.project-data-table .text-button{white-space:nowrap}.boq-total{padding:8px 12px;border:1px solid #eee6d6;background:#faf7ef;border-radius:7px;white-space:nowrap}.boq-total small,.boq-total strong{display:block}.boq-total small{font-size:8px;color:#8a9296}.boq-total strong{font:800 16px Manrope;color:#876a38;margin-top:4px}.boq-entry{grid-template-columns:.8fr 2fr .6fr .7fr .8fr auto}.diary-entry{grid-template-columns:1.3fr 2fr .9fr .8fr .6fr auto}.project-helper-note,.empty-state{font-size:9px;color:#8a9296;line-height:1.6;margin:12px 0 0}.site-diary-list{display:grid;gap:8px}.site-diary-entry{padding:12px;border:1px solid #eceeee;border-radius:8px}.site-diary-entry>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.site-diary-entry strong{font-size:10px;color:#343a3d}.site-diary-entry span{font-size:8px;color:#8b9296}.site-diary-entry p{font-size:9px;line-height:1.6;color:#60696d;margin:8px 0 0}
+@media(max-width:900px){.inline-entry-form,.boq-entry,.diary-entry{grid-template-columns:repeat(2,minmax(0,1fr))}.inline-entry-form .button{width:100%;justify-content:center}.project-data-panel .panel-heading{flex-wrap:wrap}}
+@media(max-width:520px){.inline-entry-form,.boq-entry,.diary-entry{grid-template-columns:1fr}.project-data-panel{padding:13px}.boq-total{width:100%}}
+
+
 .workflow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:17px 0}
 .workflow-form{display:flex;flex-direction:column;gap:9px;padding:15px;border:1px solid #ece8df;border-radius:9px;background:#fdfcf9}
 .workflow-form>strong,.workflow-heading{font:700 11px Manrope;color:#343a3d}
@@ -19,6 +26,8 @@
 .workflow-form .button{align-self:flex-start}
 .workflow-heading{margin:20px 0 10px}
 @media(max-width:700px){.workflow-grid{grid-template-columns:1fr}}
+
+
 .auth-shell{min-height:100vh;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 85% 12%,#e8dfc9 0,transparent 32%),linear-gradient(135deg,#eef0f1,#f8f7f3 55%,#e9e5dc)}
 .auth-card{width:min(100%,440px);background:#fff;border:1px solid #e5e2da;border-radius:16px;padding:34px;box-shadow:0 22px 70px #22222212}
 .auth-brand{font:800 19px Manrope;letter-spacing:2px;color:#292d30}.auth-brand span{color:#b38d4d}
@@ -36,7 +45,120 @@
 .auth-message{background:#edf7ef;color:#28633a!important}.auth-error{background:#fff0ed;color:#a13d2c!important}
 .auth-select{width:100%;margin:12px 0}
 @media(max-width:480px){.auth-card{padding:25px 20px}.auth-two{grid-template-columns:1fr}}
-/* Previously existing account, permissions, and component-specific styles retained. */
+
+
+/* NEHEMIAH ERP enterprise palette: neutral grey, restrained gold, orange actions */
+:root{
+  --app-bg:#f1f2f3;
+  --surface:#ffffff;
+  --surface-muted:#f7f7f6;
+  --ink:#292d30;
+  --muted:#737b80;
+  --line:#e3e5e6;
+  --gold:#c6a15b;
+  --gold-dark:#947238;
+  --gold-soft:#f5efdf;
+  --action-orange:#e87532;
+  --action-orange-dark:#c95c20;
+  --action-orange-soft:#fff0e7;
+}
+body{background:var(--app-bg);color:var(--ink)}
+.topbar,.stat-card,.panel,.module-card{background:var(--surface)}
+.page-content{background:transparent}
+.button-gold{background:var(--action-orange);border-color:var(--action-orange);color:#fff}
+.button-gold:hover{background:var(--action-orange-dark);border-color:var(--action-orange-dark)}
+.nav-item.active{background:linear-gradient(90deg,#4b4034,#373633);color:#ffe2ad;box-shadow:inset 3px 0 var(--action-orange)}
+.workspace-icon{background:var(--gold);color:#292d30}
+.brand-mark{border-color:var(--gold);color:#f0d18c}
+.stat-icon,.module-icon,.project-line-icon{background:var(--gold-soft);color:var(--gold-dark)}
+.text-button,.help-card button{color:var(--action-orange-dark)}
+.notification i{background:var(--action-orange)}
+.project-tab.selected{color:var(--action-orange-dark);border-bottom-color:var(--action-orange)}
+.project-line-progress .progress-track i{background:var(--gold)}
+.platform-tabs .platform-tab.active{border-color:var(--action-orange);color:var(--action-orange-dark)}
+input:focus,select:focus,textarea:focus{outline-color:var(--action-orange)}
+.button-gold:focus-visible,.text-button:focus-visible,.nav-item:focus-visible{outline:2px solid var(--action-orange);outline-offset:2px}
+.project-kicker,.eyebrow{color:var(--gold-dark)}
+.eyebrow-dot{background:var(--action-orange)}
+
+
+/* Slightly deeper grey canvas so the grey reads clearly as grey, not white */
+:root{
+  --app-bg:#dfe3e6;
+  --surface:#f1f3f4;
+  --surface-muted:#e7eaec;
+  --line:#d2d7da;
+}
+body{background:#dfe3e6}
+.topbar{background:#f1f3f4}
+.stat-card,.panel,.module-card,.project-kpi,.project-data-panel{
+  background:#f1f3f4;
+  border-color:#d2d7da;
+}
+.project-data-table th{background:#e3e7e9}
+.project-data-table td{background:#f3f5f5}
+.project-register-toolbar input,.project-register-toolbar select,
+.project-form-grid input,.project-form-grid select,
+.inline-entry-form input,.inline-entry-form select{
+  background:#f6f7f7;
+  border-color:#d2d7da;
+}
+
+
+/* High-contrast module activation cards: enabled/allowed module names stay readable */
+.platform-module{background:#303438!important;border:1px solid #4a5054!important;color:#fff!important}
+.platform-module strong{color:#fff!important}
+.platform-module span,.platform-module small{color:#d8dcdf!important}
+.platform-module .module-toggle{color:#fff!important}
+.platform-module .module-toggle.enabled{color:#fff!important}
+
+
+/* Keep every sidebar module label readable in its normal, unselected state. */
+.sidebar .nav-module-group > .nav-item:not(.active) {
+  color: #f4f4f2;
+}
+.sidebar .nav-module-group > .nav-item:not(.active) > span,
+.sidebar .nav-module-group > .nav-item:not(.active) > svg {
+  color: inherit;
+}
+.sidebar .nav-module-group > .nav-item:hover,
+.sidebar .nav-module-group > .nav-item:focus-visible {
+  color: #ffffff;
+}
+
+
+/* Permission matrix: clearly highlight modules and actions granted with Allow. */
+.role-admin .permission-group {
+  background: #303438;
+  border: 1px solid #4a5054;
+  border-radius: 8px;
+  padding: 12px;
+}
+.role-admin .permission-group > strong {
+  display: block;
+  color: #ffffff !important;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.role-admin .permission-item {
+  color: #ffffff !important;
+  border-color: #555d62;
+}
+.role-admin .permission-item > span,
+.role-admin .permission-item > span b,
+.role-admin .permission-item > span small {
+  color: #ffffff !important;
+}
+.role-admin .permission-item:has(input:checked) {
+  background: #3b654f;
+  border-color: #56876b;
+  border-radius: 6px;
+}
+.role-admin .permission-item input {
+  accent-color: #d5ad55;
+}
+
+
 /* Signed-in account menu and secure logout */
 .profile-menu-wrap{position:relative}
 .profile-trigger{width:100%;border:0;background:transparent;color:#f4f4f2;text-align:left;cursor:pointer}
@@ -48,21 +170,19 @@
 .signout-action{width:100%;display:flex;align-items:center;gap:9px;padding:10px;border:0;border-radius:6px;background:transparent;color:#fff;font-size:11px;text-align:left}
 .signout-action:hover,.signout-action:focus-visible{background:#5a3832;color:#ffe2d9;outline:none}
 .signout-action:disabled{opacity:.6;cursor:wait}
-/* Keep every sidebar module label readable in its normal, unselected state. */
-.sidebar .nav-module-group > .nav-item:not(.active) {color:#f4f4f2}
-.sidebar .nav-module-group > .nav-item:not(.active) > span,.sidebar .nav-module-group > .nav-item:not(.active) > svg {color:inherit}
-.sidebar .nav-module-group > .nav-item:hover,.sidebar .nav-module-group > .nav-item:focus-visible {color:#fff}
-/* Permission matrix: clearly highlight modules and actions granted with Allow. */
-.role-admin .permission-group{background:#303438;border:1px solid #4a5054;border-radius:8px;padding:12px}
-.role-admin .permission-group>strong{display:block;color:#fff!important;font-weight:700;text-transform:capitalize}
-.role-admin .permission-item{color:#fff!important;border-color:#555d62}
-.role-admin .permission-item>span,.role-admin .permission-item>span b,.role-admin .permission-item>span small{color:#fff!important}
-.role-admin .permission-item:has(input:checked){background:#3b654f;border-color:#56876b;border-radius:6px}
-.role-admin .permission-item input{accent-color:#d5ad55}
-/* Final NEHEMIAH ERP palette */
-:root{color:#303438;background:#e4e6e7;--ink:#303438;--muted:#697176;--line:#d2d5d6;--gold:#c6a15b;--gold-dark:#967238;--gold-soft:#f1e8d5;--surface:#eef0f1;--accent-orange:#e58a32;--accent-orange-dark:#bd641e}
-body,.main-area{background:#e4e6e7;color:#303438}
-.topbar{background:#f1f2f2;border-bottom-color:#d3d6d7}
+
+
+/* NEHEMIAH ERP neutral medium-grey, gold and orange theme */
+:root{
+  color:#303438;background:#e4e6e7;
+  --ink:#303438;--muted:#697176;--line:#d2d5d6;
+  --gold:#c6a15b;--gold-dark:#967238;--gold-soft:#f1e8d5;
+  --surface:#f7f7f5;
+  --accent-orange:#e58a32;--accent-orange-dark:#bd641e;
+}
+body{background:#e4e6e7;color:#303438}
+.main-area{background:#e4e6e7}
+.topbar{background:#f5f5f2;border-bottom-color:#d3d6d7}
 .sidebar{background:#45494b;color:#f7f6f1}
 .brand-mark{border-color:#c6a15b;color:#e0bd78;background:linear-gradient(145deg,#5b5e5e,#414547)}
 .workspace-switch{background:#555a5c;border-color:#686d6f}
@@ -85,21 +205,31 @@ body,.main-area{background:#e4e6e7;color:#303438}
 .welcome-row p,.panel-heading p,.section-heading p{color:#687176}
 .eyebrow{color:#a47b35}
 .eyebrow-dot{background:#e58a32}
-.stat-card,.panel,.module-card,.project-kpi,.project-data-panel,.project-feature,.project-line{background:#eef0f1;border-color:#d1d5d7}
-.stat-icon,.module-icon,.placeholder-icon,.project-line-icon{background:#eee7d8;color:#9a773b}
+.stat-card,.panel,.module-card,.project-kpi{background:#f7f7f5;border-color:#d4d7d7}
+.stat-icon,.module-icon,.placeholder-icon{background:#eee7d8;color:#9a773b}
 .button-gold{background:#c6a15b;border-color:#c6a15b;color:#292d30}
 .button-gold:hover{background:#d8ad64;border-color:#d8ad64}
-.button-light{background:#eef0f1;border-color:#d0d3d4;color:#444b4f}
+.button-light{background:#f7f7f5;border-color:#d0d3d4;color:#444b4f}
 .module-card:hover{border-color:#e58a32;box-shadow:0 7px 20px #272b3018}
 .module-card-foot svg,.text-button{color:#c47729}
-.project-hero{background:linear-gradient(115deg,#eef0f1 0%,#eee8dc 100%);border-color:#d8c9aa}
+.project-hero{background:linear-gradient(115deg,#f7f7f5 0%,#eee8dc 100%);border-color:#d8c9aa}
 .project-tab.selected{color:#bd762b;border-bottom-color:#e58a32}
+.project-line,.project-feature{background:#f7f7f5;border-color:#d4d7d7}
+.project-line-icon{background:#eee7d8;color:#9a773b}
+.progress-track i{background:#e58a32}
 .project-status{background:#f3ead8;color:#8c6a30}
 .project-status.in-progress{background:#e7efe9;color:#44866b}
 .project-note{background:#f4eddf;border-color:#e7d7b8;color:#8b6a32}
-.project-data-table th{background:#e3e7e9}
-.project-data-table td{background:#eef0f1}
-.project-register-toolbar input,.project-register-toolbar select,.project-form-grid input,.project-form-grid select,.inline-entry-form input,.inline-entry-form select,.workflow-form input,.workflow-form select{background:#f5f6f6;border-color:#d1d5d7}
-.workflow-form{background:#eef0f1;border-color:#d1d5d7}
+.inline-entry-form input:focus,.inline-entry-form select:focus{border-color:#e58a32;box-shadow:0 0 0 2px #e58a3225}
 input:focus,select:focus,textarea:focus{outline-color:#e58a32}
-.button-gold:focus-visible,.text-button:focus-visible,.nav-item:focus-visible{outline:2px solid #e58a32;outline-offset:2px}
+
+
+/* Softer neutral light-grey surfaces for ERP panels and cards */
+:root{--surface:#eef0f1;--surface-muted:#e9ecee;--line:#d1d5d7}
+.topbar{background:#f1f2f2}
+.stat-card,.panel,.module-card,.project-kpi,.project-data-panel,.project-feature,.project-line{background:#eef0f1;border-color:#d1d5d7}
+.project-hero{background:linear-gradient(115deg,#eef0f1 0%,#eeeae1 100%)}
+.project-data-table th{background:#e5e8ea}
+.project-data-table td{background:#eef0f1}
+.workflow-form{background:#eef0f1;border-color:#d1d5d7}
+.project-register-toolbar input,.project-register-toolbar select,.project-form-grid input,.project-form-grid select,.inline-entry-form input,.inline-entry-form select,.workflow-form input,.workflow-form select{background:#f5f6f6;border-color:#d1d5d7}
