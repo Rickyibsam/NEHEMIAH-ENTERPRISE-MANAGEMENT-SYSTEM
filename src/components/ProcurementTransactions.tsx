@@ -60,7 +60,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const money=(n:number,c:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c||"USD",maximumFractionDigits:2}).format(Number(n||0));
  const eligibleSuppliers=suppliers.filter(s=>s.company_id===po.company_id);
  const eligibleWarehouses=warehouses.filter(w=>w.company_id===orders.find(o=>o.id===receipt.purchase_order_id)?.company_id);
- const receiptOrder=orders.find(o=>o.id===receipt.purchase_order_id);const receiptLine=receiptOrder?orderLines(receiptOrder.id)[0]:undefined;const receiptItem=items.find(i=>i.id===receiptLine?.item_id);
+ const receiptOrder=orders.find(o=>o.id===receipt.purchase_order_id);const receiptLine=receiptOrder?lines.find(l=>l.purchase_order_id===receiptOrder.id):undefined;const receiptItem=items.find(i=>i.id===receiptLine?.item_id);
  const eligibleReceiptLots=lots.filter(l=>l.item_id===receiptLine?.item_id&&(!l.expiry_date||l.expiry_date>=new Date().toISOString().slice(0,10)));const eligibleReceiptBins=bins.filter(b=>b.warehouse_id===receipt.warehouse_id);
  const orderLines=(id:string)=>lines.filter(l=>l.purchase_order_id===id);
  async function createRequisition(e:FormEvent<HTMLFormElement>){
