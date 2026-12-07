@@ -19,7 +19,7 @@ export function InventoryControl(){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Units & bins"|"Transfers"|"Stock counts"|"Batch & serial">("Units & bins");
  const [companies,setCompanies]=useState<Company[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
- const [units,setUnits]=useState<Unit[]>([]);const [conversions,setConversions]=useState<any[]>([]);const [bins,setBins]=useState<Bin[]>([]);const [binBalances,setBinBalances]=useState<any[]>([]);const [transfers,setTransfers]=useState<Transfer[]>([]);const [transferLines,setTransferLines]=useState<TransferLine[]>([]);const [counts,setCounts]=useState<Count[]>([]);const [countLines,setCountLines]=useState<CountLine[]>([]);const [lots,setLots]=useState<Lot[]>([]);const [serials,setSerials]=useState<Serial[]>([]);
+ const [units,setUnits]=useState<Unit[]>([]);const [conversions,setConversions]=useState<any[]>([]);const [bins,setBins]=useState<Bin[]>([]);const [binBalances,setBinBalances]=useState<any[]>([]);const [lotBalances,setLotBalances]=useState<any[]>([]);const [transfers,setTransfers]=useState<Transfer[]>([]);const [transferLines,setTransferLines]=useState<TransferLine[]>([]);const [counts,setCounts]=useState<Count[]>([]);const [countLines,setCountLines]=useState<CountLine[]>([]);const [lots,setLots]=useState<Lot[]>([]);const [serials,setSerials]=useState<Serial[]>([]);
  const [companyId,setCompanyId]=useState("");const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const [unit,setUnit]=useState({code:"",name:"",dimension:"quantity",decimal_places:"2"});const [conversion,setConversion]=useState({item_id:"",uom_id:"",conversion_factor:"1",is_purchase:true,is_sales:true});
  const [bin,setBin]=useState({warehouse_id:"",code:"",name:"",bin_type:"storage"});
@@ -31,7 +31,7 @@ export function InventoryControl(){
  const [serial,setSerial]=useState({item_id:"",serial_number:"",warehouse_id:""});
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,it,wh,un,cv,bi,bb,tr,tl,sc,sl,lo,se]=await Promise.all([
+  const [co,it,wh,un,cv,bi,bb,lb,tr,tl,sc,sl,lo,se]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("items").select("id,sku,name,base_uom").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
    supabase.from("warehouses").select("id,company_id,name,code").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
@@ -39,6 +39,7 @@ export function InventoryControl(){
    supabase.from("item_uom_conversions").select("id,item_id,uom_id,conversion_factor,is_purchase,is_sales").eq("tenant_id",tenantId),
    supabase.from("warehouse_bins").select("id,warehouse_id,code,name,bin_type").eq("tenant_id",tenantId).order("code"),
    supabase.from("stock_bin_balances").select("id,item_id,warehouse_id,bin_id,quantity_on_hand,quantity_quarantined,quantity_scrapped,average_cost").eq("tenant_id",tenantId),
+   supabase.from("stock_lot_balances").select("id,item_id,warehouse_id,lot_id,bin_id,quantity_on_hand,quantity_quarantined,quantity_scrapped,average_cost").eq("tenant_id",tenantId),
    supabase.from("stock_transfers").select("id,transfer_no,status,transfer_date,source_warehouse_id,destination_warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
    supabase.from("stock_transfer_lines").select("id,transfer_id,item_id,quantity,received_quantity,unit_cost,line_no,source_bin_id,destination_bin_id,lot_id,serial_id").eq("tenant_id",tenantId).order("line_no"),
    supabase.from("stock_counts").select("id,count_no,status,count_date,warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
@@ -46,8 +47,8 @@ export function InventoryControl(){
    supabase.from("item_lots").select("id,item_id,lot_number,expiry_date,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
    supabase.from("item_serial_numbers").select("id,item_id,serial_number,status,warehouse_id,bin_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100)
   ]);
-  const failed=[co,it,wh,un,cv,bi,bb,tr,tl,sc,sl,lo,se].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setUnits(un.data??[]);setConversions(cv.data??[]);setBins(bi.data??[]);setBinBalances(bb.data??[]);setTransfers(tr.data??[]);setTransferLines(tl.data??[]);setCounts(sc.data??[]);setCountLines(sl.data??[]);setLots(lo.data??[]);setSerials(se.data??[]);
+  const failed=[co,it,wh,un,cv,bi,bb,lb,tr,tl,sc,sl,lo,se].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setUnits(un.data??[]);setConversions(cv.data??[]);setBins(bi.data??[]);setBinBalances(bb.data??[]);setLotBalances(lb.data??[]);setTransfers(tr.data??[]);setTransferLines(tl.data??[]);setCounts(sc.data??[]);setCountLines(sl.data??[]);setLots(lo.data??[]);setSerials(se.data??[]);
   if(!companyId&&co.data?.length)setCompanyId(co.data[0].id);setLoading(false);
  },[tenantId,companyId]);
  useEffect(()=>{void load();},[load]);
@@ -122,7 +123,7 @@ export function InventoryControl(){
    <section className="panel platform-panel"><div className="panel-heading"><div><h3>Batch / lot register</h3><p>Track expiry and manufacturing dates by item lot.</p></div></div>
     <form className="platform-form" onSubmit={e=>void submit(e,"item_lots",{item_id:lot.item_id,lot_number:lot.lot_number.trim(),manufacture_date:lot.manufacture_date||null,expiry_date:lot.expiry_date||null},()=>setLot({item_id:"",lot_number:"",manufacture_date:"",expiry_date:""}),"Item lot registered.")}>
      <div className="platform-form-grid"><label>Item<select required value={lot.item_id} onChange={e=>setLot({...lot,item_id:e.target.value})}><option value="">Select item</option>{items.map(i=><option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label><label>Lot number<input required value={lot.lot_number} onChange={e=>setLot({...lot,lot_number:e.target.value})}/></label><label>Manufacture date<input type="date" value={lot.manufacture_date} onChange={e=>setLot({...lot,manufacture_date:e.target.value})}/></label><label>Expiry date<input type="date" value={lot.expiry_date} onChange={e=>setLot({...lot,expiry_date:e.target.value})}/></label></div><button className="button button-gold" disabled={busy||!items.length}><Plus size={14}/> Register lot</button>
-    </form><div className="platform-record-list">{lots.map(l=><article className="platform-record" key={l.id}><div><strong>{itemName(l.item_id)} · {l.lot_number}</strong><span>Expiry: {l.expiry_date??"Not set"}</span></div><span className="record-state">{l.status}</span></article>)}{!lots.length&&<p className="empty-state">No lots registered.</p>}</div>
+    </form><div className="platform-record-list">{lots.map(l=><article className="platform-record" key={l.id}><div><strong>{itemName(l.item_id)} · {l.lot_number}</strong><span>Expiry: {l.expiry_date??"Not set"}</span></div><span className="record-state">{l.status}</span></article>)}{!lots.length&&<p className="empty-state">No lots registered.</p>}</div><h3>Lot stock balances</h3><div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Item / lot</th><th>Warehouse / bin</th><th>Quantity</th><th>Quarantined</th><th>Scrapped</th><th>Average cost</th></tr></thead><tbody>{lotBalances.map(x=><tr key={x.id}><td>{itemName(x.item_id)} · {lots.find(l=>l.id===x.lot_id)?.lot_number??"Lot"}</td><td>{warehouseName(x.warehouse_id)}{x.bin_id?" / "+(bins.find(b=>b.id===x.bin_id)?.code??"Bin"):""}</td><td>{x.quantity_on_hand}</td><td>{x.quantity_quarantined}</td><td>{x.quantity_scrapped}</td><td>{x.average_cost}</td></tr>)}{!lotBalances.length&&<tr><td colSpan={6}>No lot stock movements recorded.</td></tr>}</tbody></table></div>
    </section>
    <section className="panel platform-panel"><div className="panel-heading"><div><h3>Serial number register</h3><p>Track individual serialized units and their current warehouse.</p></div></div>
     <form className="platform-form" onSubmit={e=>void submit(e,"item_serial_numbers",{item_id:serial.item_id,serial_number:serial.serial_number.trim(),warehouse_id:serial.warehouse_id||null},()=>setSerial({item_id:"",serial_number:"",warehouse_id:""}),"Serial number registered.")}>
