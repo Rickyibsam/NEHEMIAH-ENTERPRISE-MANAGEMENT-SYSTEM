@@ -8,6 +8,7 @@ type Branch={id:string;company_id:string;name:string;country_code:string|null;ci
 type Department={id:string;company_id:string|null;name:string};
 type Employee={id:string;person_id:string;employee_no:string;job_title:string|null;department_id:string|null;employment_type:string|null;hire_date:string|null;salary_currency:string|null;salary_amount:number|null;work_country_code:string|null;work_city:string|null;status:string;person:{first_name:string;last_name:string|null;email:string|null;phone:string|null;company_id:string|null;branch_id:string|null;residence_country_code:string|null;residence_city:string|null}};
 type Country={country_code:string;country_name:string};
+type CityOption={geonameid:number;city_name:string;admin1_name:string|null};
 type Attendance={id:string;employee_id:string;work_date:string;check_in:string|null;check_out:string|null;status:string;notes:string|null};
 type Leave={id:string;employee_id:string;leave_type:string;start_date:string;end_date:string;reason:string|null;status:string;created_at:string};
 
@@ -22,6 +23,7 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
  const [attendance,setAttendance]=useState<Attendance[]>([]);
  const [leaves,setLeaves]=useState<Leave[]>([]);
  const [countries,setCountries]=useState<Country[]>([]);
+ const [residenceCities,setResidenceCities]=useState<CityOption[]>([]);const [workCities,setWorkCities]=useState<CityOption[]>([]);
  const emptyDraft={company_id:"",branch_id:"",first_name:"",last_name:"",email:"",phone:"",department_id:"",job_title:"",employment_type:"full_time",hire_date:"",salary_currency:"USD",salary_amount:"",residence_country_code:"",residence_city:"",residence_region:"",work_country_code:"",work_city:"",work_region_code:""};
  const [draft,setDraft]=useState(emptyDraft);
  const [attendanceDraft,setAttendanceDraft]=useState({employee_id:"",work_date:new Date().toISOString().slice(0,10),status:"present",check_in:"",check_out:"",notes:""});
@@ -44,6 +46,12 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
   setAttendance(at.data??[]);setLeaves(lv.data??[]);setCountries((countryResult.data??[]) as Country[]);setLoading(false);
  },[tenantId]);
  useEffect(()=>{void load();},[load]);
+ async function loadCities(countryCode:string,setter:(rows:CityOption[])=>void){
+  if(!supabase||!countryCode){setter([]);return;}
+  const {data,error:cityError}=await supabase.from("city_master").select("geonameid,city_name,admin1_name").eq("country_code",countryCode).order("city_name").limit(5000);
+  if(cityError){setError(cityError.message);setter([]);return;}
+  setter((data??[]) as CityOption[]);
+ }
  const branchOptions=branches.filter(b=>b.company_id===draft.company_id);
  const employeeName=(id:string)=>{const e=employees.find(x=>x.id===id);return e?([e.person.first_name,e.person.last_name].filter(Boolean).join(" ")+ " · "+e.employee_no):"Unknown employee";};
  const companyName=(id:string|null)=>id?companies.find(c=>c.id===id)?.name??"Company":"Tenant-wide";
@@ -91,13 +99,13 @@ export function PeopleHR({initialTab="Employees"}:{initialTab?:"Employees"|"Atte
   <div className="supply-summary"><div><span>Employees</span><strong>{employees.length}</strong></div><div><span>Active employees</span><strong>{employees.filter(e=>e.status==="active").length}</strong></div><div><span>Attendance entries</span><strong>{attendance.length}</strong></div><div><span>Pending leave</span><strong>{leaves.filter(l=>l.status==="pending").length}</strong></div></div>
   {tab==="Employees"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Employee register</h3><p>Every employee is linked to a single person master record.</p></div></div>
    <form className="platform-form" onSubmit={createEmployee}><strong>Add employee</strong><div className="platform-form-grid">
-    <label>Company<select required value={draft.company_id} onChange={e=>{const c=companies.find(x=>x.id===e.target.value);setDraft({...draft,company_id:e.target.value,branch_id:"",work_country_code:c?.country_code??"",work_city:c?.city??""});}}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-    <label>Branch<select value={draft.branch_id} onChange={e=>{const b=branches.find(x=>x.id===e.target.value);setDraft({...draft,branch_id:e.target.value,work_country_code:b?.country_code??draft.work_country_code,work_city:b?.city??draft.work_city});}}><option value="">Company-wide</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-    <label>Residence country<select required value={draft.residence_country_code} onChange={e=>setDraft({...draft,residence_country_code:e.target.value})}><option value="">Select country</option>{countries.map(c=><option key={c.country_code} value={c.country_code}>{c.country_name} ({c.country_code})</option>)}</select></label>
-    <label>Residence city<input value={draft.residence_city} onChange={e=>setDraft({...draft,residence_city:e.target.value})}/></label>
+    <label>Company<select required value={draft.company_id} onChange={e=>{const c=companies.find(x=>x.id===e.target.value);setDraft({...draft,company_id:e.target.value,branch_id:"",work_country_code:c?.country_code??"",work_city:c?.city??""});void loadCities(c?.country_code??"",setWorkCities);}}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Branch<select value={draft.branch_id} onChange={e=>{const b=branches.find(x=>x.id===e.target.value);setDraft({...draft,branch_id:e.target.value,work_country_code:b?.country_code??draft.work_country_code,work_city:b?.city??draft.work_city});void loadCities(b?.country_code??draft.work_country_code,setWorkCities);}}><option value="">Company-wide</option>{branchOptions.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+    <label>Residence country<select required value={draft.residence_country_code} onChange={e=>{setDraft({...draft,residence_country_code:e.target.value,residence_city:""});void loadCities(e.target.value,setResidenceCities);}}><option value="">Select country</option>{countries.map(c=><option key={c.country_code} value={c.country_code}>{c.country_name} ({c.country_code})</option>)}</select></label>
+    <label>Residence city<input list="residence-city-options" value={draft.residence_city} onChange={e=>setDraft({...draft,residence_city:e.target.value})}/><datalist id="residence-city-options">{residenceCities.map(city=><option key={city.geonameid} value={city.city_name}>{city.admin1_name??""}</option>)}</datalist></label>
     <label>Residence state / region<input value={draft.residence_region} onChange={e=>setDraft({...draft,residence_region:e.target.value})}/></label>
-    <label>Physical work country<select required value={draft.work_country_code} onChange={e=>setDraft({...draft,work_country_code:e.target.value})}><option value="">Select work country</option>{countries.map(c=><option key={c.country_code} value={c.country_code}>{c.country_name} ({c.country_code})</option>)}</select></label>
-    <label>Physical work city<input required value={draft.work_city} onChange={e=>setDraft({...draft,work_city:e.target.value})}/></label>
+    <label>Physical work country<select required value={draft.work_country_code} onChange={e=>{setDraft({...draft,work_country_code:e.target.value,work_city:""});void loadCities(e.target.value,setWorkCities);}}><option value="">Select work country</option>{countries.map(c=><option key={c.country_code} value={c.country_code}>{c.country_name} ({c.country_code})</option>)}</select></label>
+    <label>Physical work city<input list="work-city-options" required value={draft.work_city} onChange={e=>setDraft({...draft,work_city:e.target.value})}/><datalist id="work-city-options">{workCities.map(city=><option key={city.geonameid} value={city.city_name}>{city.admin1_name??""}</option>)}</datalist></label>
     <label>Work state / region<input value={draft.work_region_code} onChange={e=>setDraft({...draft,work_region_code:e.target.value})}/></label>
     <label>First name<input required value={draft.first_name} onChange={e=>setDraft({...draft,first_name:e.target.value})}/></label>
     <label>Last name<input value={draft.last_name} onChange={e=>setDraft({...draft,last_name:e.target.value})}/></label>
