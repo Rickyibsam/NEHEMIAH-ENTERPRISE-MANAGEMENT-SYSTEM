@@ -28,3 +28,8 @@ Create a separate Supabase Free project for restore drills. It must not be the p
 Run **Restore NEHEMIAH backup to a separate test project** manually with a backup workflow run ID and the exact confirmation text shown by the workflow. It refuses to proceed if the restore database host equals the production host. It restores database schemas/data and the private document objects to the test project.
 
 A backup is not operational until the required secrets are configured and a scheduled/manual backup run succeeds. A restore is not verified until the separate-project restore workflow succeeds. GPG passphrase loss makes the encrypted backups unrecoverable; keep a secure offline copy of it.
+
+
+## Authenticated read-only screen test
+
+For a screen-by-screen browser smoke test, add `E2E_TEST_EMAIL` and `E2E_TEST_PASSWORD` as repository Actions secrets for a dedicated test account that already has an active NEHEMIAH workspace membership. Do not use a personal password in chat. Run **Authenticated NEHEMIAH screen smoke test** manually. It signs in and opens each primary module without creating, editing, approving, or deleting records. The workflow fails if a module shows a visible application error or a browser runtime error.
