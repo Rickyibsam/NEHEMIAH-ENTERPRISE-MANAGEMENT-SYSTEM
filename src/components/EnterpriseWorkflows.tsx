@@ -4,48 +4,50 @@ import { supabase } from "../lib/supabase";
 import { useTenant } from "./AuthGate";
 
 type Company={id:string;name:string};
-type Item={id:string;sku:string;name:string};
+type Item={id:string;sku:string;name:string;base_uom:string};
 type Warehouse={id:string;company_id:string|null;name:string;code:string};
 type Unit={id:string;code:string;name:string;dimension:string;decimal_places:number};
 type Bin={id:string;warehouse_id:string;code:string;name:string;bin_type:string};
 type Transfer={id:string;transfer_no:string;status:string;transfer_date:string;source_warehouse_id:string;destination_warehouse_id:string};
-type TransferLine={id:string;transfer_id:string;item_id:string;quantity:number;received_quantity:number;unit_cost:number;line_no:number};
-type CountLine={id:string;stock_count_id:string;item_id:string;system_quantity:number;counted_quantity:number|null;variance_quantity:number;line_no:number};
+type TransferLine={id:string;transfer_id:string;item_id:string;quantity:number;received_quantity:number;unit_cost:number;line_no:number;source_bin_id:string|null;destination_bin_id:string|null;lot_id:string|null;serial_id:string|null};
+type CountLine={id:string;stock_count_id:string;item_id:string;system_quantity:number;counted_quantity:number|null;variance_quantity:number;line_no:number;bin_id:string|null;lot_id:string|null};
 type Count={id:string;count_no:string;status:string;count_date:string;warehouse_id:string};
 type Lot={id:string;item_id:string;lot_number:string;expiry_date:string|null;status:string};
-type Serial={id:string;item_id:string;serial_number:string;status:string};
+type Serial={id:string;item_id:string;serial_number:string;status:string;warehouse_id:string|null;bin_id:string|null};
 
 export function InventoryControl(){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Units & bins"|"Transfers"|"Stock counts"|"Batch & serial">("Units & bins");
  const [companies,setCompanies]=useState<Company[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
- const [units,setUnits]=useState<Unit[]>([]);const [bins,setBins]=useState<Bin[]>([]);const [transfers,setTransfers]=useState<Transfer[]>([]);const [transferLines,setTransferLines]=useState<TransferLine[]>([]);const [counts,setCounts]=useState<Count[]>([]);const [countLines,setCountLines]=useState<CountLine[]>([]);const [lots,setLots]=useState<Lot[]>([]);const [serials,setSerials]=useState<Serial[]>([]);
+ const [units,setUnits]=useState<Unit[]>([]);const [conversions,setConversions]=useState<any[]>([]);const [bins,setBins]=useState<Bin[]>([]);const [binBalances,setBinBalances]=useState<any[]>([]);const [transfers,setTransfers]=useState<Transfer[]>([]);const [transferLines,setTransferLines]=useState<TransferLine[]>([]);const [counts,setCounts]=useState<Count[]>([]);const [countLines,setCountLines]=useState<CountLine[]>([]);const [lots,setLots]=useState<Lot[]>([]);const [serials,setSerials]=useState<Serial[]>([]);
  const [companyId,setCompanyId]=useState("");const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
- const [unit,setUnit]=useState({code:"",name:"",dimension:"quantity",decimal_places:"2"});
+ const [unit,setUnit]=useState({code:"",name:"",dimension:"quantity",decimal_places:"2"});const [conversion,setConversion]=useState({item_id:"",uom_id:"",conversion_factor:"1",is_purchase:true,is_sales:true});
  const [bin,setBin]=useState({warehouse_id:"",code:"",name:"",bin_type:"storage"});
  const [transfer,setTransfer]=useState({transfer_no:"",source_warehouse_id:"",destination_warehouse_id:"",transfer_date:new Date().toISOString().slice(0,10)});
  const [count,setCount]=useState({count_no:"",warehouse_id:"",count_date:new Date().toISOString().slice(0,10),count_type:"cycle"});
- const [transferLine,setTransferLine]=useState({transfer_id:"",item_id:"",quantity:"1",unit_cost:"0",line_no:"1"});
- const [countLine,setCountLine]=useState({stock_count_id:"",item_id:"",counted_quantity:"",line_no:"1"});
+ const [transferLine,setTransferLine]=useState({transfer_id:"",item_id:"",source_bin_id:"",destination_bin_id:"",lot_id:"",serial_id:"",quantity:"1",unit_cost:"0",line_no:"1"});
+ const [countLine,setCountLine]=useState({stock_count_id:"",item_id:"",bin_id:"",lot_id:"",counted_quantity:"",line_no:"1"});
  const [lot,setLot]=useState({item_id:"",lot_number:"",manufacture_date:"",expiry_date:""});
  const [serial,setSerial]=useState({item_id:"",serial_number:"",warehouse_id:""});
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,it,wh,un,bi,tr,tl,sc,sl,lo,se]=await Promise.all([
+  const [co,it,wh,un,cv,bi,bb,tr,tl,sc,sl,lo,se]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
-   supabase.from("items").select("id,sku,name").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
+   supabase.from("items").select("id,sku,name,base_uom").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
    supabase.from("warehouses").select("id,company_id,name,code").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
    supabase.from("units_of_measure").select("id,code,name,dimension,decimal_places").eq("tenant_id",tenantId).order("code"),
+   supabase.from("item_uom_conversions").select("id,item_id,uom_id,conversion_factor,is_purchase,is_sales").eq("tenant_id",tenantId),
    supabase.from("warehouse_bins").select("id,warehouse_id,code,name,bin_type").eq("tenant_id",tenantId).order("code"),
+   supabase.from("stock_bin_balances").select("id,item_id,warehouse_id,bin_id,quantity_on_hand,quantity_quarantined,quantity_scrapped,average_cost").eq("tenant_id",tenantId),
    supabase.from("stock_transfers").select("id,transfer_no,status,transfer_date,source_warehouse_id,destination_warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
-   supabase.from("stock_transfer_lines").select("id,transfer_id,item_id,quantity,received_quantity,unit_cost,line_no").eq("tenant_id",tenantId).order("line_no"),
+   supabase.from("stock_transfer_lines").select("id,transfer_id,item_id,quantity,received_quantity,unit_cost,line_no,source_bin_id,destination_bin_id,lot_id,serial_id").eq("tenant_id",tenantId).order("line_no"),
    supabase.from("stock_counts").select("id,count_no,status,count_date,warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
-   supabase.from("stock_count_lines").select("id,stock_count_id,item_id,system_quantity,counted_quantity,variance_quantity,line_no").eq("tenant_id",tenantId).order("line_no"),
+   supabase.from("stock_count_lines").select("id,stock_count_id,item_id,system_quantity,counted_quantity,variance_quantity,line_no,bin_id,lot_id").eq("tenant_id",tenantId).order("line_no"),
    supabase.from("item_lots").select("id,item_id,lot_number,expiry_date,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
-   supabase.from("item_serial_numbers").select("id,item_id,serial_number,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100)
+   supabase.from("item_serial_numbers").select("id,item_id,serial_number,status,warehouse_id,bin_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100)
   ]);
-  const failed=[co,it,wh,un,bi,tr,tl,sc,sl,lo,se].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setUnits(un.data??[]);setBins(bi.data??[]);setTransfers(tr.data??[]);setTransferLines(tl.data??[]);setCounts(sc.data??[]);setCountLines(sl.data??[]);setLots(lo.data??[]);setSerials(se.data??[]);
+  const failed=[co,it,wh,un,cv,bi,bb,tr,tl,sc,sl,lo,se].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setUnits(un.data??[]);setConversions(cv.data??[]);setBins(bi.data??[]);setBinBalances(bb.data??[]);setTransfers(tr.data??[]);setTransferLines(tl.data??[]);setCounts(sc.data??[]);setCountLines(sl.data??[]);setLots(lo.data??[]);setSerials(se.data??[]);
   if(!companyId&&co.data?.length)setCompanyId(co.data[0].id);setLoading(false);
  },[tenantId,companyId]);
  useEffect(()=>{void load();},[load]);
@@ -57,8 +59,8 @@ export function InventoryControl(){
  async function addTransferLine(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;const quantity=Number(transferLine.quantity),unitCost=Number(transferLine.unit_cost),lineNo=Number(transferLine.line_no);
   if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0||!Number.isInteger(lineNo)||lineNo<1){setError("Enter a positive quantity, valid cost and line number.");return;}
-  setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.from("stock_transfer_lines").insert({tenant_id:tenantId,company_id:companyId||null,transfer_id:transferLine.transfer_id,item_id:transferLine.item_id,quantity,unit_cost:unitCost,line_no:lineNo});
-  if(e1)setError(e1.message);else{setTransferLine({...transferLine,item_id:"",quantity:"1",unit_cost:"0",line_no:String(transferLines.filter(x=>x.transfer_id===transferLine.transfer_id).length+2)});setNotice("Transfer line added.");await load();}setBusy(false);
+  setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.from("stock_transfer_lines").insert({tenant_id:tenantId,company_id:companyId||null,transfer_id:transferLine.transfer_id,item_id:transferLine.item_id,source_bin_id:transferLine.source_bin_id||null,destination_bin_id:transferLine.destination_bin_id||null,lot_id:transferLine.lot_id||null,serial_id:transferLine.serial_id||null,quantity,unit_cost:unitCost,line_no:lineNo});
+  if(e1)setError(e1.message);else{setTransferLine({...transferLine,item_id:"",source_bin_id:"",destination_bin_id:"",lot_id:"",serial_id:"",quantity:"1",unit_cost:"0",line_no:String(transferLines.filter(x=>x.transfer_id===transferLine.transfer_id).length+2)});setNotice("Transfer line added.");await load();}setBusy(false);
  }
  async function transferAction(id:string,action:"dispatch"|"receive"){
   if(!supabase)return;setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.rpc(action==="dispatch"?"dispatch_stock_transfer":"receive_stock_transfer",{p_transfer_id:id});
@@ -105,7 +107,7 @@ export function InventoryControl(){
     </form><div className="platform-record-list">{counts.map(c=><article className="platform-record" key={c.id}><div><strong>{c.count_no}</strong><span>{warehouseName(c.warehouse_id)} · {c.count_date} · {countLines.filter(l=>l.stock_count_id===c.id).length} lines</span><small>{countLines.filter(l=>l.stock_count_id===c.id).map(l=>itemName(l.item_id)+": "+l.system_quantity+" → "+(l.counted_quantity??"pending")).join(" · ")}</small></div><div className="platform-record-actions"><span className="record-state">{c.status}</span>{["draft","counting","review"].includes(c.status)&&<button type="button" className="button button-gold" disabled={busy||!countLines.some(l=>l.stock_count_id===c.id)} onClick={()=>void postCount(c.id)}>Post count</button>}</div></article>)}{!counts.length&&<p className="empty-state">No stock counts recorded.</p>}</div>
    </section>
    <section className="panel platform-panel"><div className="panel-heading"><div><h3>Count line entry</h3><p>Record physical quantities against a draft count session.</p></div></div>
-    <form className="platform-form" onSubmit={e=>void submit(e,"stock_count_lines",{stock_count_id:countLine.stock_count_id,item_id:countLine.item_id,counted_quantity:Number(countLine.counted_quantity),line_no:Number(countLine.line_no)},()=>setCountLine({stock_count_id:"",item_id:"",counted_quantity:"",line_no:"1"}),"Count line recorded.")}>
+    <form className="platform-form" onSubmit={e=>void submit(e,"stock_count_lines",{stock_count_id:countLine.stock_count_id,item_id:countLine.item_id,bin_id:countLine.bin_id||null,lot_id:countLine.lot_id||null,counted_quantity:Number(countLine.counted_quantity),line_no:Number(countLine.line_no)},()=>setCountLine({stock_count_id:"",item_id:"",bin_id:"",lot_id:"",counted_quantity:"",line_no:"1"}),"Count line recorded.")}>
      <div className="platform-form-grid"><label>Count session<select required value={countLine.stock_count_id} onChange={e=>setCountLine({...countLine,stock_count_id:e.target.value})}><option value="">Select session</option>{counts.filter(c=>["draft","counting"].includes(c.status)).map(c=><option key={c.id} value={c.id}>{c.count_no}</option>)}</select></label><label>Item<select required value={countLine.item_id} onChange={e=>setCountLine({...countLine,item_id:e.target.value})}><option value="">Select item</option>{items.map(i=><option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label><label>Counted quantity<input type="number" min="0" step="0.000001" required value={countLine.counted_quantity} onChange={e=>setCountLine({...countLine,counted_quantity:e.target.value})}/></label><label>Line number<input type="number" min="1" required value={countLine.line_no} onChange={e=>setCountLine({...countLine,line_no:e.target.value})}/></label></div><button className="button button-gold" disabled={busy||!counts.length||!items.length}><Plus size={14}/> Add count line</button>
     </form>
    </section>
