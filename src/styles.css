@@ -170,3 +170,55 @@ body{background:#dfe3e6}
 .signout-action{width:100%;display:flex;align-items:center;gap:9px;padding:10px;border:0;border-radius:6px;background:transparent;color:#fff;font-size:11px;text-align:left}
 .signout-action:hover,.signout-action:focus-visible{background:#5a3832;color:#ffe2d9;outline:none}
 .signout-action:disabled{opacity:.6;cursor:wait}
+
+
+/* NEHEMIAH ERP neutral medium-grey, gold and orange theme */
+:root{
+  color:#303438;background:#e4e6e7;
+  --ink:#303438;--muted:#697176;--line:#d2d5d6;
+  --gold:#c6a15b;--gold-dark:#967238;--gold-soft:#f1e8d5;
+  --surface:#f7f7f5;
+  --accent-orange:#e58a32;--accent-orange-dark:#bd641e;
+}
+body{background:#e4e6e7;color:#303438}
+.main-area{background:#e4e6e7}
+.topbar{background:#f5f5f2;border-bottom-color:#d3d6d7}
+.sidebar{background:#45494b;color:#f7f6f1}
+.brand-mark{border-color:#c6a15b;color:#e0bd78;background:linear-gradient(145deg,#5b5e5e,#414547)}
+.workspace-switch{background:#555a5c;border-color:#686d6f}
+.workspace-icon{background:#c6a15b;color:#303438}
+.nav-section>p{color:#c0c2bf}
+.nav-item{color:#e0e1de}
+.nav-item:hover{background:#606668;color:#fff}
+.nav-item.active{background:linear-gradient(90deg,#78613b,#5b5140);color:#fff;box-shadow:inset 3px 0 #e58a32}
+.nav-count{background:#686d6f;color:#fff}
+.help-card{background:#505557;border-color:#686d6f}
+.help-card span{color:#d0d2ce}
+.help-card button{color:#f0b45f}
+.user-profile{border-top-color:#6b7071}
+.user-profile span{color:#d0d2ce}
+.profile-dropdown{background:#454a4c;border-color:#707577}
+.profile-dropdown-email{color:#e1e1dc;border-bottom-color:#686d6f}
+.signout-action:hover,.signout-action:focus-visible{background:#6c4b32;color:#fff1df}
+.page-content{color:#303438}
+.welcome-row h1,.panel-heading h2,.section-heading h2{color:#303438}
+.welcome-row p,.panel-heading p,.section-heading p{color:#687176}
+.eyebrow{color:#a47b35}
+.eyebrow-dot{background:#e58a32}
+.stat-card,.panel,.module-card,.project-kpi{background:#f7f7f5;border-color:#d4d7d7}
+.stat-icon,.module-icon,.placeholder-icon{background:#eee7d8;color:#9a773b}
+.button-gold{background:#c6a15b;border-color:#c6a15b;color:#292d30}
+.button-gold:hover{background:#d8ad64;border-color:#d8ad64}
+.button-light{background:#f7f7f5;border-color:#d0d3d4;color:#444b4f}
+.module-card:hover{border-color:#e58a32;box-shadow:0 7px 20px #272b3018}
+.module-card-foot svg,.text-button{color:#c47729}
+.project-hero{background:linear-gradient(115deg,#f7f7f5 0%,#eee8dc 100%);border-color:#d8c9aa}
+.project-tab.selected{color:#bd762b;border-bottom-color:#e58a32}
+.project-line,.project-feature{background:#f7f7f5;border-color:#d4d7d7}
+.project-line-icon{background:#eee7d8;color:#9a773b}
+.progress-track i{background:#e58a32}
+.project-status{background:#f3ead8;color:#8c6a30}
+.project-status.in-progress{background:#e7efe9;color:#44866b}
+.project-note{background:#f4eddf;border-color:#e7d7b8;color:#8b6a32}
+.inline-entry-form input:focus,.inline-entry-form select:focus{border-color:#e58a32;box-shadow:0 0 0 2px #e58a3225}
+input:focus,select:focus,textarea:focus{outline-color:#e58a32}
