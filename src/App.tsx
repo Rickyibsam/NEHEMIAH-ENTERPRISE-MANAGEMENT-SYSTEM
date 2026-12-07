@@ -23,7 +23,7 @@ import { InventoryControl, SourcingWorkspace } from "./components/EnterpriseWork
 import { AssetLifecycleWorkspace, ConsolidatedReporting, DocumentVault, ProjectDeliveryWorkspace, ReportingScheduler, StatutoryPayrollWorkspace } from "./components/EnterpriseAdminWorkflows";
 import { SettingsHub } from "./components/SettingsHub";
 import { MyTasks } from "./components/MyTasks";
-import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, Menu, Package, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Bell, Blocks, BriefcaseBusiness, Building2, Calculator, CalendarDays, ChevronDown, ChevronRight, CircleHelp, Command, CreditCard, FileBarChart, FolderKanban, Gauge, Globe2, LayoutDashboard, HardHat, LifeBuoy, LogOut, Menu, Package, Search, Settings2, ShieldCheck, ShoppingCart, Sparkles, Users, Wallet, X } from "lucide-react";
 type ModuleItem = { moduleKey: string; name: string; group: string; detail: string; icon: typeof Gauge; status: "Core" | "Optional"; route: string };
 const moduleDefinitions: Record<string, { icon: typeof Gauge; route: string }> = {
   overview:{icon:LayoutDashboard,route:"Overview"}, organization:{icon:Building2,route:"Companies & branches"},
@@ -65,6 +65,11 @@ function DashboardApp() {
   const [period, setPeriod] = useState("This month");
   const [financeSection, setFinanceSection] = useState("Banking, Tax & Currency Masters");
   const [activeSubmodule, setActiveSubmodule] = useState("");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState("");
+  useEffect(() => { let alive = true; void supabase?.auth.getUser().then(({ data }) => { if (alive) setSignedInEmail(data.user?.email ?? "Signed-in user"); }); return () => { alive = false; }; }, []);
+  const handleSignOut = async () => { if (!supabase || signingOut) return; setSigningOut(true); const { error } = await supabase.auth.signOut(); setSigningOut(false); if (error) window.alert(`Unable to sign out: ${error.message}`); };
   useEffect(() => {
     let mounted = true;
     async function loadModuleCatalog() {
@@ -90,7 +95,7 @@ function DashboardApp() {
       <div className="brand"><div className="brand-mark"><Command size={22}/></div><div><strong>NEHEMIAH</strong><span>ENTERPRISE SYSTEM</span></div><button className="mobile-close" onClick={() => setMenuOpen(false)}><X size={18}/></button></div>
       <div className="workspace-switch"><div className="workspace-icon">N</div><div><small>WORKSPACE</small><strong>{tenantName}</strong></div><ChevronDown size={15}/></div>
       <div className="side-scroll">{nav.map(section => <div className="nav-section" key={section.label}><p>{section.label}</p>{section.items.map(item => <button key={item.name} className={active===item.name?"nav-item active":"nav-item"} onClick={()=>select(item.name)}><item.icon size={17}/><span>{item.name}</span></button>)}</div>)}</div>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><LifeBuoy size={17}/></div><strong>Need a hand?</strong><span>Visit the help centre for guidance.</span><button onClick={() => select("Help centre")}>Open help centre <ArrowUpRight size={13}/></button></div><div className="user-profile"><div className="avatar">RH</div><div><strong>Workspace Admin</strong><span>System administrator</span></div><ChevronDown size={15}/></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><LifeBuoy size={17}/></div><strong>Need a hand?</strong><span>Visit the help centre for guidance.</span><button onClick={() => select("Help centre")}>Open help centre <ArrowUpRight size={13}/></button></div><div className="profile-menu-wrap"><button type="button" className="user-profile profile-trigger" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen(value => !value)}><div className="avatar">U</div><div><strong>Signed-in account</strong><span>{signedInEmail || "Account profile"}</span></div><ChevronDown size={15}/></button>{profileMenuOpen && <div className="profile-dropdown" role="menu"><div className="profile-dropdown-email">{signedInEmail || "Signed-in account"}</div><button type="button" role="menuitem" className="signout-action" disabled={signingOut} onClick={() => { setProfileMenuOpen(false); void handleSignOut(); }}><LogOut size={15}/>{signingOut ? "Signing out…" : "Sign out"}</button></div>}</div></div>
     </aside>
     {menuOpen && <button className="scrim" onClick={() => setMenuOpen(false)} aria-label="Close menu"/>}
     <main className="main-area">
