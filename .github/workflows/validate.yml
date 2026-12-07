@@ -17,5 +17,7 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund --progress=false --fetch-retries=2 --fetch-timeout=120000
+      - name: Validate backup and restore utility syntax
+        run: node --check scripts/backup-supabase-storage.mjs && node --check scripts/restore-supabase-storage.mjs
       - name: Type-check and production build
         run: npm run build
