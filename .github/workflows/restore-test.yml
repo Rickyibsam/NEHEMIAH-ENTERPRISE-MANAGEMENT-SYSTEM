@@ -44,13 +44,20 @@ jobs:
       - name: Ensure restore target is not production
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_RESTORE_DB_URL: ${{ secrets.SUPABASE_RESTORE_DB_URL }}
+          SUPABASE_RESTORE_URL: ${{ secrets.SUPABASE_RESTORE_URL }}
         run: |
           test -n "$SUPABASE_DB_URL" || (echo "::error::Missing production SUPABASE_DB_URL"; exit 1)
+          test -n "$SUPABASE_URL" || (echo "::error::Missing production SUPABASE_URL"; exit 1)
           test -n "$SUPABASE_RESTORE_DB_URL" || (echo "::error::Missing separate SUPABASE_RESTORE_DB_URL"; exit 1)
+          test -n "$SUPABASE_RESTORE_URL" || (echo "::error::Missing separate SUPABASE_RESTORE_URL"; exit 1)
           PROD_HOST=$(node -e 'console.log(new URL(process.env.SUPABASE_DB_URL).host)')
           TEST_HOST=$(node -e 'console.log(new URL(process.env.SUPABASE_RESTORE_DB_URL).host)')
-          test "$PROD_HOST" != "$TEST_HOST" || (echo "::error::Restore target matches production database; refusing"; exit 1)
+          PROD_PROJECT=$(node -e 'console.log(new URL(process.env.SUPABASE_URL).host)')
+          TEST_PROJECT=$(node -e 'console.log(new URL(process.env.SUPABASE_RESTORE_URL).host)')
+          test "$PROD_HOST" != "$TEST_HOST" || (echo "::error::Restore database host matches production; refusing"; exit 1)
+          test "$PROD_PROJECT" != "$TEST_PROJECT" || (echo "::error::Restore project URL matches production; refusing"; exit 1)
       - name: Restore encrypted auth user records into the dedicated test project
         env:
           SUPABASE_RESTORE_DB_URL: ${{ secrets.SUPABASE_RESTORE_DB_URL }}
