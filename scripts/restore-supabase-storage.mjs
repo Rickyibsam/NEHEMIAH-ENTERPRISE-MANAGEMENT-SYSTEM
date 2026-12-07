@@ -24,6 +24,9 @@ if (bucketCheck.status === 404) {
   });
 } else if (!bucketCheck.ok) {
   throw new Error(`Unable to inspect restore bucket: ${bucketCheck.status}`);
+} else {
+  const existingBucket = await bucketCheck.json();
+  if (existingBucket.public === true) throw new Error("Restore bucket is public; refusing to restore confidential company documents.");
 }
 function encodeObjectPath(value) { return value.split("/").map(encodeURIComponent).join("/"); }
 let restored = 0;
