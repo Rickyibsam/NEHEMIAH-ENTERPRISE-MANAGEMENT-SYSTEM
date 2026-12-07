@@ -130,7 +130,7 @@ export function InventoryControl(){
 type Rfq={id:string;rfq_no:string;title:string;currency:string;status:string;closing_date:string|null};
 type Supplier={id:string;name:string};
 type ItemOption={id:string;sku:string;name:string;base_uom:string};
-type Quote={id:string;rfq_id:string;supplier_id:string;quotation_no:string;total:number;currency:string;delivery_days:number|null;status:string};
+type Quote={id:string;rfq_id:string;supplier_id:string;quotation_no:string;subtotal:number;tax_total:number;total:number;currency:string;delivery_days:number|null;status:string};
 type RfqLine={id:string;rfq_id:string;item_id:string|null;description:string;quantity:number;uom_code:string;line_no:number};
 type QuoteLine={id:string;supplier_quotation_id:string;rfq_line_id:string;unit_price:number;tax_rate:number;offered_quantity:number;lead_time_days:number|null;line_total:number};
 export function SourcingWorkspace(){
@@ -149,7 +149,7 @@ export function SourcingWorkspace(){
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("request_for_quotations").select("id,rfq_no,title,currency,status,closing_date").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
    supabase.from("suppliers").select("id,name").eq("tenant_id",tenantId).order("name"),
-   supabase.from("supplier_quotations").select("id,rfq_id,supplier_id,quotation_no,total,currency,delivery_days,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
+   supabase.from("supplier_quotations").select("id,rfq_id,supplier_id,quotation_no,subtotal,tax_total,total,currency,delivery_days,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}),
    supabase.from("items").select("id,sku,name,base_uom").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
    supabase.from("rfq_lines").select("id,rfq_id,item_id,description,quantity,uom_code,line_no").eq("tenant_id",tenantId).order("line_no"),
    supabase.from("supplier_quotation_lines").select("id,supplier_quotation_id,rfq_line_id,unit_price,tax_rate,offered_quantity,lead_time_days,line_total").eq("tenant_id",tenantId)
@@ -211,7 +211,7 @@ export function SourcingWorkspace(){
    </section>
   </div>
   <section className="panel platform-panel"><div className="panel-heading"><div><h3>Supplier comparison</h3><p>Compare totals and delivery periods by RFQ, then inspect item-level commercial offers.</p></div></div>
-   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>RFQ</th><th>Supplier</th><th>Quotation</th><th>Subtotal</th><th>Total</th><th>Currency</th><th>Delivery</th><th>Status</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td>{rfqName(q.rfq_id)}</td><td>{supplierName(q.supplier_id)}</td><td>{q.quotation_no}</td><td>{Number(q.total).toLocaleString()}</td><td>{Number(q.total).toLocaleString()}</td><td>{q.currency}</td><td>{q.delivery_days??"—"} days</td><td>{q.status}</td></tr>)}{!quotes.length&&<tr><td colSpan={8}>No supplier quotations received.</td></tr>}</tbody></table></div>
+   <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>RFQ</th><th>Supplier</th><th>Quotation</th><th>Subtotal</th><th>Total</th><th>Currency</th><th>Delivery</th><th>Status</th></tr></thead><tbody>{quotes.map(q=><tr key={q.id}><td>{rfqName(q.rfq_id)}</td><td>{supplierName(q.supplier_id)}</td><td>{q.quotation_no}</td><td>{Number(q.subtotal).toLocaleString()}</td><td>{Number(q.total).toLocaleString()}</td><td>{q.currency}</td><td>{q.delivery_days??"—"} days</td><td>{q.status}</td></tr>)}{!quotes.length&&<tr><td colSpan={8}>No supplier quotations received.</td></tr>}</tbody></table></div>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>RFQ item</th><th>Supplier</th><th>Quotation</th><th>Unit price</th><th>Tax %</th><th>Offered qty</th><th>Line total</th><th>Lead time</th></tr></thead><tbody>{quoteLines.map(l=>{const q=quotes.find(x=>x.id===l.supplier_quotation_id);const line=rfqLines.find(x=>x.id===l.rfq_line_id);return <tr key={l.id}><td>{line?.description??"RFQ item"}</td><td>{q?supplierName(q.supplier_id):"Supplier"}</td><td>{q?.quotation_no??"Quotation"}</td><td>{Number(l.unit_price).toLocaleString()}</td><td>{Number(l.tax_rate).toFixed(2)}</td><td>{l.offered_quantity}</td><td>{Number(l.line_total).toLocaleString()}</td><td>{l.lead_time_days??"—"} days</td></tr>;})}{!quoteLines.length&&<tr><td colSpan={8}>No item-level offers recorded.</td></tr>}</tbody></table></div>
   </section>
   <p className="platform-footnote">RFQ line items, supplier prices, tax and quote totals are database-backed. Weighted evaluation, formal tender committee approvals, supplier award and automatic purchase-order generation remain controlled workflow steps still to be completed.</p>
