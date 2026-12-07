@@ -1,0 +1,25 @@
+name: Authenticated NEHEMIAH screen smoke test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  authenticated-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install application and browser test dependencies
+        run: |
+          npm install --no-audit --no-fund --progress=false
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Sign in and visit every primary module (read-only)
+        env:
+          E2E_BASE_URL: https://nehemiah-enterprise-management-system.ibsamricky.workers.dev/
+          E2E_TEST_EMAIL: ${{ secrets.E2E_TEST_EMAIL }}
+          E2E_TEST_PASSWORD: ${{ secrets.E2E_TEST_PASSWORD }}
+        run: node scripts/authenticated-screen-smoke.mjs
