@@ -9,6 +9,8 @@ type Warehouse={id:string;company_id:string|null;name:string;code:string};
 type Unit={id:string;code:string;name:string;dimension:string;decimal_places:number};
 type Bin={id:string;warehouse_id:string;code:string;name:string;bin_type:string};
 type Transfer={id:string;transfer_no:string;status:string;transfer_date:string;source_warehouse_id:string;destination_warehouse_id:string};
+type TransferLine={id:string;transfer_id:string;item_id:string;quantity:number;received_quantity:number;unit_cost:number;line_no:number};
+type CountLine={id:string;stock_count_id:string;item_id:string;system_quantity:number;counted_quantity:number|null;variance_quantity:number;line_no:number};
 type Count={id:string;count_no:string;status:string;count_date:string;warehouse_id:string};
 type Lot={id:string;item_id:string;lot_number:string;expiry_date:string|null;status:string};
 type Serial={id:string;item_id:string;serial_number:string;status:string};
@@ -17,30 +19,33 @@ export function InventoryControl(){
  const {id:tenantId}=useTenant();
  const [tab,setTab]=useState<"Units & bins"|"Transfers"|"Stock counts"|"Batch & serial">("Units & bins");
  const [companies,setCompanies]=useState<Company[]>([]);const [items,setItems]=useState<Item[]>([]);const [warehouses,setWarehouses]=useState<Warehouse[]>([]);
- const [units,setUnits]=useState<Unit[]>([]);const [bins,setBins]=useState<Bin[]>([]);const [transfers,setTransfers]=useState<Transfer[]>([]);const [counts,setCounts]=useState<Count[]>([]);const [lots,setLots]=useState<Lot[]>([]);const [serials,setSerials]=useState<Serial[]>([]);
+ const [units,setUnits]=useState<Unit[]>([]);const [bins,setBins]=useState<Bin[]>([]);const [transfers,setTransfers]=useState<Transfer[]>([]);const [transferLines,setTransferLines]=useState<TransferLine[]>([]);const [counts,setCounts]=useState<Count[]>([]);const [countLines,setCountLines]=useState<CountLine[]>([]);const [lots,setLots]=useState<Lot[]>([]);const [serials,setSerials]=useState<Serial[]>([]);
  const [companyId,setCompanyId]=useState("");const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const [unit,setUnit]=useState({code:"",name:"",dimension:"quantity",decimal_places:"2"});
  const [bin,setBin]=useState({warehouse_id:"",code:"",name:"",bin_type:"storage"});
  const [transfer,setTransfer]=useState({transfer_no:"",source_warehouse_id:"",destination_warehouse_id:"",transfer_date:new Date().toISOString().slice(0,10)});
  const [count,setCount]=useState({count_no:"",warehouse_id:"",count_date:new Date().toISOString().slice(0,10),count_type:"cycle"});
+ const [transferLine,setTransferLine]=useState({transfer_id:"",item_id:"",quantity:"1",unit_cost:"0",line_no:"1"});
  const [countLine,setCountLine]=useState({stock_count_id:"",item_id:"",counted_quantity:"",line_no:"1"});
  const [lot,setLot]=useState({item_id:"",lot_number:"",manufacture_date:"",expiry_date:""});
  const [serial,setSerial]=useState({item_id:"",serial_number:"",warehouse_id:""});
  const load=useCallback(async()=>{
   if(!supabase||!tenantId)return;setLoading(true);setError("");
-  const [co,it,wh,un,bi,tr,sc,lo,se]=await Promise.all([
+  const [co,it,wh,un,bi,tr,tl,sc,sl,lo,se]=await Promise.all([
    supabase.from("companies").select("id,name").eq("tenant_id",tenantId).order("name"),
    supabase.from("items").select("id,sku,name").eq("tenant_id",tenantId).eq("is_active",true).order("sku"),
    supabase.from("warehouses").select("id,company_id,name,code").eq("tenant_id",tenantId).eq("is_active",true).order("name"),
    supabase.from("units_of_measure").select("id,code,name,dimension,decimal_places").eq("tenant_id",tenantId).order("code"),
    supabase.from("warehouse_bins").select("id,warehouse_id,code,name,bin_type").eq("tenant_id",tenantId).order("code"),
    supabase.from("stock_transfers").select("id,transfer_no,status,transfer_date,source_warehouse_id,destination_warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
+   supabase.from("stock_transfer_lines").select("id,transfer_id,item_id,quantity,received_quantity,unit_cost,line_no").eq("tenant_id",tenantId).order("line_no"),
    supabase.from("stock_counts").select("id,count_no,status,count_date,warehouse_id").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
+   supabase.from("stock_count_lines").select("id,stock_count_id,item_id,system_quantity,counted_quantity,variance_quantity,line_no").eq("tenant_id",tenantId).order("line_no"),
    supabase.from("item_lots").select("id,item_id,lot_number,expiry_date,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100),
    supabase.from("item_serial_numbers").select("id,item_id,serial_number,status").eq("tenant_id",tenantId).order("created_at",{ascending:false}).limit(100)
   ]);
-  const failed=[co,it,wh,un,bi,tr,sc,lo,se].find(x=>x.error);if(failed?.error)setError(failed.error.message);
-  setCompanies(co.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setUnits(un.data??[]);setBins(bi.data??[]);setTransfers(tr.data??[]);setCounts(sc.data??[]);setLots(lo.data??[]);setSerials(se.data??[]);
+  const failed=[co,it,wh,un,bi,tr,tl,sc,sl,lo,se].find(x=>x.error);if(failed?.error)setError(failed.error.message);
+  setCompanies(co.data??[]);setItems(it.data??[]);setWarehouses(wh.data??[]);setUnits(un.data??[]);setBins(bi.data??[]);setTransfers(tr.data??[]);setTransferLines(tl.data??[]);setCounts(sc.data??[]);setCountLines(sl.data??[]);setLots(lo.data??[]);setSerials(se.data??[]);
   if(!companyId&&co.data?.length)setCompanyId(co.data[0].id);setLoading(false);
  },[tenantId,companyId]);
  useEffect(()=>{void load();},[load]);
@@ -48,6 +53,20 @@ export function InventoryControl(){
   e.preventDefault();if(!supabase||!tenantId)return;setBusy(true);setError("");setNotice("");
   const {error:insertError}=await supabase.from(table).insert({tenant_id:tenantId,company_id:companyId||null,...payload});
   if(insertError)setError(insertError.message);else{reset();setNotice(message);await load();}setBusy(false);
+ }
+ async function addTransferLine(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!supabase||!tenantId)return;const quantity=Number(transferLine.quantity),unitCost=Number(transferLine.unit_cost),lineNo=Number(transferLine.line_no);
+  if(!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(unitCost)||unitCost<0||!Number.isInteger(lineNo)||lineNo<1){setError("Enter a positive quantity, valid cost and line number.");return;}
+  setBusy(true);setError("");setNotice("");const {error:e1}=await supabase.from("stock_transfer_lines").insert({tenant_id:tenantId,company_id:companyId||null,transfer_id:transferLine.transfer_id,item_id:transferLine.item_id,quantity,unit_cost:unitCost,line_no:lineNo});
+  if(e1)setError(e1.message);else{setTransferLine({...transferLine,item_id:"",quantity:"1",unit_cost:"0",line_no:String(transferLines.filter(x=>x.transfer_id===transferLine.transfer_id).length+2)});setNotice("Transfer line added.");await load();}setBusy(false);
+ }
+ async function transferAction(id:string,action:"dispatch"|"receive"){
+  if(!supabase)return;setBusy(true);setError("");setNotice("");const {data,error:e1}=await supabase.rpc(action==="dispatch"?"dispatch_stock_transfer":"receive_stock_transfer",{p_transfer_id:id});
+  if(e1)setError(e1.message);else{setNotice(action==="dispatch"?"Transfer dispatched; source stock has been issued.":"Transfer received; destination stock has been increased.");await load();}setBusy(false);
+ }
+ async function postCount(id:string){
+  if(!supabase)return;setBusy(true);setError("");setNotice("");const {data,error:e1}=await supabase.rpc("post_stock_count",{p_stock_count_id:id});
+  if(e1)setError(e1.message);else{setNotice("Stock count posted and variance movements applied to the stock ledger.");await load();}setBusy(false);
  }
  const itemName=(id:string)=>items.find(x=>x.id===id)?.sku??"Unknown item";
  const warehouseName=(id:string)=>warehouses.find(x=>x.id===id)?.name??"Unknown warehouse";
@@ -76,13 +95,14 @@ export function InventoryControl(){
   {tab==="Transfers"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Inter-warehouse transfers</h3><p>Create draft transfer documents. Shipment and receipt posting are controlled separately.</p></div></div>
    <form className="platform-form" onSubmit={e=>void submit(e,"stock_transfers",{transfer_no:transfer.transfer_no.trim().toUpperCase(),source_warehouse_id:transfer.source_warehouse_id,destination_warehouse_id:transfer.destination_warehouse_id,transfer_date:transfer.transfer_date},()=>setTransfer({transfer_no:"",source_warehouse_id:"",destination_warehouse_id:"",transfer_date:new Date().toISOString().slice(0,10)}),"Draft stock transfer created.")}>
     <div className="platform-form-grid"><label>Transfer number<input required value={transfer.transfer_no} onChange={e=>setTransfer({...transfer,transfer_no:e.target.value})} placeholder="TRF-0001"/></label><label>Transfer date<input type="date" required value={transfer.transfer_date} onChange={e=>setTransfer({...transfer,transfer_date:e.target.value})}/></label><label>Source warehouse<select required value={transfer.source_warehouse_id} onChange={e=>setTransfer({...transfer,source_warehouse_id:e.target.value})}><option value="">Select source</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></label><label>Destination warehouse<select required value={transfer.destination_warehouse_id} onChange={e=>setTransfer({...transfer,destination_warehouse_id:e.target.value})}><option value="">Select destination</option>{warehouses.filter(w=>w.id!==transfer.source_warehouse_id).map(w=><option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></label></div><button className="button button-gold" disabled={busy||warehouses.length<2}><Plus size={14}/> Create draft transfer</button>
-   </form><div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Transfer</th><th>Date</th><th>From</th><th>To</th><th>Status</th></tr></thead><tbody>{transfers.map(t=><tr key={t.id}><td><strong>{t.transfer_no}</strong></td><td>{t.transfer_date}</td><td>{warehouseName(t.source_warehouse_id)}</td><td>{warehouseName(t.destination_warehouse_id)}</td><td>{t.status}</td></tr>)}{!transfers.length&&<tr><td colSpan={5}>No transfers recorded.</td></tr>}</tbody></table></div>
+   </form><form className="platform-form" onSubmit={addTransferLine}><strong>Add transfer line</strong><div className="platform-form-grid"><label>Draft transfer<select required value={transferLine.transfer_id} onChange={e=>setTransferLine({...transferLine,transfer_id:e.target.value})}><option value="">Select transfer</option>{transfers.filter(t=>t.status==="draft").map(t=><option key={t.id} value={t.id}>{t.transfer_no}</option>)}</select></label><label>Item<select required value={transferLine.item_id} onChange={e=>setTransferLine({...transferLine,item_id:e.target.value})}><option value="">Select item</option>{items.map(i=><option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label><label>Quantity<input type="number" min="0.000001" step="0.000001" required value={transferLine.quantity} onChange={e=>setTransferLine({...transferLine,quantity:e.target.value})}/></label><label>Unit cost<input type="number" min="0" step="0.0001" value={transferLine.unit_cost} onChange={e=>setTransferLine({...transferLine,unit_cost:e.target.value})}/></label><label>Line number<input type="number" min="1" step="1" value={transferLine.line_no} onChange={e=>setTransferLine({...transferLine,line_no:e.target.value})}/></label></div><button className="button button-gold" disabled={busy||!transfers.some(t=>t.status==="draft")||!items.length}><Plus size={14}/> Add transfer line</button></form>
+   <div className="platform-record-list">{transfers.map(t=><article className="platform-record" key={t.id}><div><strong>{t.transfer_no} · {t.status}</strong><span>{warehouseName(t.source_warehouse_id)} → {warehouseName(t.destination_warehouse_id)} · {transferLines.filter(l=>l.transfer_id===t.id).length} lines</span><small>{transferLines.filter(l=>l.transfer_id===t.id).map(l=>itemName(l.item_id)+" × "+l.quantity).join(" · ")||"No lines yet"}</small></div><div className="platform-record-actions"><span className="record-state">{t.status}</span>{t.status==="draft"&&<button type="button" className="button button-light" disabled={busy||!transferLines.some(l=>l.transfer_id===t.id)} onClick={()=>void transferAction(t.id,"dispatch")}>Dispatch</button>}{t.status==="in_transit"&&<button type="button" className="button button-gold" disabled={busy} onClick={()=>void transferAction(t.id,"receive")}>Receive</button>}</div></article>)}{!transfers.length&&<p className="empty-state">No transfers recorded.</p>}</div>
   </section>}
   {tab==="Stock counts"&&<div className="supply-columns">
    <section className="panel platform-panel"><div className="panel-heading"><div><h3>Stock count sessions</h3><p>Start a cycle, full or spot count for a warehouse.</p></div></div>
     <form className="platform-form" onSubmit={e=>void submit(e,"stock_counts",{count_no:count.count_no.trim().toUpperCase(),warehouse_id:count.warehouse_id,count_date:count.count_date,count_type:count.count_type},()=>setCount({count_no:"",warehouse_id:"",count_date:new Date().toISOString().slice(0,10),count_type:"cycle"}),"Stock count session created.")}>
      <div className="platform-form-grid"><label>Count number<input required value={count.count_no} onChange={e=>setCount({...count,count_no:e.target.value})}/></label><label>Warehouse<select required value={count.warehouse_id} onChange={e=>setCount({...count,warehouse_id:e.target.value})}><option value="">Select warehouse</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><label>Count date<input type="date" required value={count.count_date} onChange={e=>setCount({...count,count_date:e.target.value})}/></label><label>Count type<select value={count.count_type} onChange={e=>setCount({...count,count_type:e.target.value})}><option value="cycle">Cycle</option><option value="full">Full</option><option value="spot">Spot</option></select></label></div><button className="button button-gold" disabled={busy||!warehouses.length}><Plus size={14}/> Create count session</button>
-    </form><div className="platform-record-list">{counts.map(c=><article className="platform-record" key={c.id}><div><strong>{c.count_no}</strong><span>{warehouseName(c.warehouse_id)} · {c.count_date}</span></div><span className="record-state">{c.status}</span></article>)}{!counts.length&&<p className="empty-state">No stock counts recorded.</p>}</div>
+    </form><div className="platform-record-list">{counts.map(c=><article className="platform-record" key={c.id}><div><strong>{c.count_no}</strong><span>{warehouseName(c.warehouse_id)} · {c.count_date} · {countLines.filter(l=>l.stock_count_id===c.id).length} lines</span><small>{countLines.filter(l=>l.stock_count_id===c.id).map(l=>itemName(l.item_id)+": "+l.system_quantity+" → "+(l.counted_quantity??"pending")).join(" · ")}</small></div><div className="platform-record-actions"><span className="record-state">{c.status}</span>{["draft","counting","review"].includes(c.status)&&<button type="button" className="button button-gold" disabled={busy||!countLines.some(l=>l.stock_count_id===c.id)} onClick={()=>void postCount(c.id)}>Post count</button>}</div></article>)}{!counts.length&&<p className="empty-state">No stock counts recorded.</p>}</div>
    </section>
    <section className="panel platform-panel"><div className="panel-heading"><div><h3>Count line entry</h3><p>Record physical quantities against a draft count session.</p></div></div>
     <form className="platform-form" onSubmit={e=>void submit(e,"stock_count_lines",{stock_count_id:countLine.stock_count_id,item_id:countLine.item_id,counted_quantity:Number(countLine.counted_quantity),line_no:Number(countLine.line_no)},()=>setCountLine({stock_count_id:"",item_id:"",counted_quantity:"",line_no:"1"}),"Count line recorded.")}>
@@ -102,7 +122,7 @@ export function InventoryControl(){
     </form><div className="platform-record-list">{serials.map(s=><article className="platform-record" key={s.id}><div><strong>{itemName(s.item_id)} · {s.serial_number}</strong></div><span className="record-state">{s.status}</span></article>)}{!serials.length&&<p className="empty-state">No serial numbers registered.</p>}</div>
    </section>
   </div>}
-  <p className="platform-footnote">Draft transfers and counts do not mutate stock balances. A controlled, atomic posting service must validate both warehouses, stock availability, lot/serial ownership, branch scope and accounting before posting.</p>
+  <p className="platform-footnote">Transfers dispatch and receipt, and stock-count posting, call atomic database RPCs. Each action checks warehouse permissions and available stock before immutable ledger movements update balances.</p>
   {loading&&<p className="platform-footnote">Loading inventory controls…</p>}
  </section>;
 }
