@@ -28,6 +28,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const [returnDraft,setReturnDraft]=useState({company_id:"",supplier_id:"",warehouse_id:"",item_id:"",quantity:"1",unit_cost:"0",return_date:new Date().toISOString().slice(0,10),reason:"",lot_id:"",bin_id:"",serial_ids:[] as string[]});
  const [req,setReq]=useState({company_id:"",required_date:"",purpose:""});
  const [po,setPo]=useState({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});
+ const [poLines,setPoLines]=useState<Array<{item_id:string;quantity:string;unit_price:string;tax_rate:string}>>([]);
  const [receipt,setReceipt]=useState({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});
  const [quarantineDraft,setQuarantineDraft]=useState({item_id:"",warehouse_id:"",quantity:"1"});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
@@ -108,19 +109,30 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   if(insertError)setError(insertError.message);else{setNotice("Supplier bill recorded as open. It is now available in Finance → Customer Receipts & Supplier Payments for controlled payment posting.");setBillDraft({...billDraft,bill_no:"",supplier_invoice_no:"",due_date:"",total:"0"});await load();}
   setBusy(false);
  }
+ function addPOLine(){
+  const qty=Number(po.quantity),price=Number(po.unit_price),tax=Number(po.tax_rate);
+  if(!po.item_id||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||!Number.isFinite(tax)||tax<0||tax>100){setError("Select an item and enter a valid quantity, unit price and tax rate before adding the line.");return;}
+  setPoLines(current=>[...current,{item_id:po.item_id,quantity:po.quantity,unit_price:po.unit_price,tax_rate:po.tax_rate}]);
+  setPo({...po,item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});setError("");setNotice("Purchase order line added. Add more items or save the purchase order.");
+ }
  async function createPO(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;
-  const qty=Number(po.quantity),price=Number(po.unit_price),tax=Number(po.tax_rate);
-  if(qty<=0||price<0||tax<0||tax>100||![qty,price,tax].every(Number.isFinite)){setError("Enter valid quantity, unit price and tax rate.");return;}
+  const pending=[...poLines,...(po.item_id?[{item_id:po.item_id,quantity:po.quantity,unit_price:po.unit_price,tax_rate:po.tax_rate}]:[])];
+  if(!pending.length){setError("Add at least one purchase order item line.");return;}
+  const normalized=pending.map(line=>({item_id:line.item_id,quantity:Number(line.quantity),unit_price:Number(line.unit_price),tax_rate:Number(line.tax_rate)}));
+  if(normalized.some(line=>!line.item_id||!Number.isFinite(line.quantity)||line.quantity<=0||!Number.isFinite(line.unit_price)||line.unit_price<0||!Number.isFinite(line.tax_rate)||line.tax_rate<0||line.tax_rate>100)){setError("One or more purchase order lines contain invalid values.");return;}
   const supplier=suppliers.find(s=>s.id===po.supplier_id);if(!supplier||supplier.company_id!==po.company_id){setError("Supplier must belong to the selected company.");return;}
   setBusy(true);setError("");setNotice("");
-  const subtotal=qty*price,taxTotal=subtotal*tax/100,total=subtotal+taxTotal;
+  const subtotal=normalized.reduce((sum,line)=>sum+line.quantity*line.unit_price,0);
+  const taxTotal=normalized.reduce((sum,line)=>sum+line.quantity*line.unit_price*line.tax_rate/100,0);
+  const total=subtotal+taxTotal;
   const no=`PO-${new Date().toISOString().slice(0,10).replaceAll("-","")}-${Math.random().toString(36).slice(2,5).toUpperCase()}`;
   const {data:header,error:headerError}=await supabase.from("purchase_orders").insert({tenant_id:tenantId,company_id:po.company_id,supplier_id:po.supplier_id,po_no:no,expected_date:po.expected_date||null,currency:po.currency.toUpperCase(),status:"draft",subtotal,tax_total:taxTotal,total}).select("id").single();
   if(headerError){setError(headerError.message);setBusy(false);return;}
-  const {error:lineError}=await supabase.from("purchase_order_lines").insert({tenant_id:tenantId,purchase_order_id:header.id,line_no:1,item_id:po.item_id,quantity:qty,unit_price:price,tax_rate:tax});
+  const rows=normalized.map((line,index)=>({tenant_id:tenantId,purchase_order_id:header.id,line_no:index+1,item_id:line.item_id,quantity:line.quantity,unit_price:line.unit_price,tax_rate:line.tax_rate,line_total:line.quantity*line.unit_price*(1+line.tax_rate/100)}));
+  const {error:lineError}=await supabase.from("purchase_order_lines").insert(rows);
   if(lineError){await supabase.from("purchase_orders").delete().eq("id",header.id).eq("tenant_id",tenantId);setError("Purchase order could not be completed: "+lineError.message);}
-  else{setPo({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});setNotice("Draft purchase order created with one item line.");await load();}
+  else{setPo({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});setPoLines([]);setNotice(`Draft purchase order ${no} created with ${rows.length} item line(s).`);await load();}
   setBusy(false);
  }
  async function setPOStatus(order:PO,status:string){
@@ -155,17 +167,19 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    <form className="platform-form" onSubmit={createRequisition}><strong>Raise requisition</strong><div className="platform-form-grid"><label>Company<select required value={req.company_id} onChange={e=>setReq({...req,company_id:e.target.value})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Required by<input type="date" value={req.required_date} onChange={e=>setReq({...req,required_date:e.target.value})}/></label><label>Purpose<input required value={req.purpose} onChange={e=>setReq({...req,purpose:e.target.value})}/></label></div><button className="button button-gold" disabled={busy}><Plus size={14}/> Submit requisition</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Requisition</th><th>Company</th><th>Requested</th><th>Required</th><th>Purpose</th><th>Status</th></tr></thead><tbody>{requisitions.map(r=><tr key={r.id}><td>{r.requisition_no}</td><td>{companyName(r.company_id)}</td><td>{r.request_date}</td><td>{r.required_date||"—"}</td><td>{r.purpose||"—"}</td><td>{r.status}</td></tr>)}{!requisitions.length&&<tr><td colSpan={6}>No requisitions yet.</td></tr>}</tbody></table></div>
   </section>}
-  {tab==="Purchase orders"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Purchase orders</h3><p>Draft purchase orders with item, quantity, unit price and tax calculation.</p></div></div>
+  {tab==="Purchase orders"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Purchase orders</h3><p>Multi-line draft purchase orders with per-item quantities, prices and tax calculations.</p></div></div>
    <form className="platform-form" onSubmit={createPO}><strong>Create purchase order</strong><div className="platform-form-grid">
     <label>Company<select required value={po.company_id} onChange={e=>setPo({...po,company_id:e.target.value,supplier_id:""})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>Supplier<select required value={po.supplier_id} onChange={e=>setPo({...po,supplier_id:e.target.value})}><option value="">Select supplier</option>{eligibleSuppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
-    <label>Item<select required value={po.item_id} onChange={e=>{const i=items.find(x=>x.id===e.target.value);setPo({...po,item_id:e.target.value,unit_price:String(i?.standard_cost??0)});}}><option value="">Select item</option>{items.map(i=><option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label>
+    <label>Item<select value={po.item_id} onChange={e=>{const i=items.find(x=>x.id===e.target.value);setPo({...po,item_id:e.target.value,unit_price:String(i?.standard_cost??0)});}}><option value="">Select item to add</option>{items.map(i=><option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label>
     <label>Quantity<input type="number" min="0.0001" step="0.0001" required value={po.quantity} onChange={e=>setPo({...po,quantity:e.target.value})}/></label>
     <label>Unit price<input type="number" min="0" step="0.0001" required value={po.unit_price} onChange={e=>setPo({...po,unit_price:e.target.value})}/></label>
     <label>Tax rate (%)<input type="number" min="0" max="100" step="0.01" value={po.tax_rate} onChange={e=>setPo({...po,tax_rate:e.target.value})}/></label>
     <label>Currency<input minLength={3} maxLength={3} value={po.currency} onChange={e=>setPo({...po,currency:e.target.value.toUpperCase()})}/></label>
     <label>Expected delivery<input type="date" value={po.expected_date} onChange={e=>setPo({...po,expected_date:e.target.value})}/></label>
-   </div><button className="button button-gold" disabled={busy}><Plus size={14}/> Save draft purchase order</button></form>
+   </div><button type="button" className="button button-light" disabled={busy||!po.item_id} onClick={addPOLine}><Plus size={14}/> Add item line</button>
+   {poLines.length>0&&<div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Line</th><th>Item</th><th>Quantity</th><th>Unit price</th><th>Tax %</th><th>Line total</th><th>Action</th></tr></thead><tbody>{poLines.map((line,index)=><tr key={index}><td>{index+1}</td><td>{itemName(line.item_id)}</td><td>{Number(line.quantity).toLocaleString()}</td><td>{money(Number(line.unit_price),po.currency)}</td><td>{line.tax_rate}%</td><td>{money(Number(line.quantity)*Number(line.unit_price)*(1+Number(line.tax_rate)/100),po.currency)}</td><td><button type="button" className="text-button" disabled={busy} onClick={()=>setPoLines(current=>current.filter((_,i)=>i!==index))}>Remove</button></td></tr>)}</tbody></table></div>}
+   <button className="button button-gold" disabled={busy||(!poLines.length&&!po.item_id)}><Plus size={14}/> Save draft purchase order ({poLines.length+(po.item_id?1:0)} lines)</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>PO</th><th>Supplier</th><th>Company</th><th>Order date</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>{orders.map(o=><tr key={o.id}><td><strong>{o.po_no}</strong><small>{orderLines(o.id).map(l=>itemName(l.item_id)).join(", ")}</small></td><td>{supplierName(o.supplier_id)}</td><td>{companyName(o.company_id)}</td><td>{o.order_date}</td><td>{money(Number(o.total),o.currency)}</td><td>{o.status}</td><td>{o.status==="draft"?<button className="text-button" disabled={busy} onClick={()=>void setPOStatus(o,"approved")}>Approve</button>:o.status==="approved"||o.status==="partially_received"?<span>Receiving enabled</span>:"—"}</td></tr>)}{!orders.length&&<tr><td colSpan={7}>No purchase orders yet.</td></tr>}</tbody></table></div>
   </section>}
   {tab==="Goods receipts"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Goods receiving</h3><p>Post approved purchase order receipts into warehouse stock. Over-receipt is blocked.</p></div></div>
@@ -219,6 +233,6 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
    <form className="platform-form" onSubmit={releaseQuarantinedStock}><strong>Release inspected quarantined stock</strong><div className="platform-form-grid"><label>Warehouse<select required value={quarantineDraft.warehouse_id} onChange={e=>setQuarantineDraft({...quarantineDraft,warehouse_id:e.target.value,item_id:""})}><option value="">Select warehouse</option>{warehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label><label>Item<select required value={quarantineDraft.item_id} onChange={e=>setQuarantineDraft({...quarantineDraft,item_id:e.target.value})}><option value="">Select quarantined item</option>{stock.filter(s=>s.warehouse_id===quarantineDraft.warehouse_id&&s.quantity_quarantined>0).map(s=><option key={s.item_id} value={s.item_id}>{itemName(s.item_id)} · Quarantined {s.quantity_quarantined}</option>)}</select></label><label>Release quantity<input type="number" min="0.0001" step="0.0001" max={stock.find(s=>s.item_id===quarantineDraft.item_id&&s.warehouse_id===quarantineDraft.warehouse_id)?.quantity_quarantined??undefined} required value={quarantineDraft.quantity} onChange={e=>setQuarantineDraft({...quarantineDraft,quantity:e.target.value})}/></label></div><button className="button button-gold" disabled={busy||!quarantineDraft.item_id}>Release to available stock</button></form>
    <div className="data-table-wrap"><table className="project-data-table"><thead><tr><th>Item</th><th>Warehouse</th><th>Available</th><th>Quarantined</th><th>Cumulative scrapped</th><th>Average cost</th></tr></thead><tbody>{stock.map(s=><tr key={s.item_id+s.warehouse_id}><td>{itemName(s.item_id)}</td><td>{warehouseName(s.warehouse_id)}</td><td>{Number(s.quantity_on_hand).toLocaleString()}</td><td>{Number(s.quantity_quarantined).toLocaleString()}</td><td>{Number(s.quantity_scrapped).toLocaleString()}</td><td>{Number(s.average_cost).toFixed(4)}</td></tr>)}{!stock.length&&<tr><td colSpan={6}>No stock balances yet. Post a goods receipt to begin.</td></tr>}</tbody></table></div>
   </section>}
-  <p className="platform-footnote">Goods receipt posting, stock movement creation and stock balance update run together inside PostgreSQL. Supplier bill balances are linked to Finance settlements. Stock ledger rows are immutable; corrections must use a reversing or correcting movement. Multi-line purchase orders, supplier invoice matching and returns remain further procurement phases.</p>
+  <p className="platform-footnote">Goods receipt posting, stock movement creation and stock balance update run together inside PostgreSQL. Supplier bill balances are linked to Finance settlements. Stock ledger rows are immutable; corrections must use a reversing or correcting movement. Purchase orders now support multiple item lines; supplier invoice three-way matching remains in the next procurement delivery.</p>
  </section>;
 }
