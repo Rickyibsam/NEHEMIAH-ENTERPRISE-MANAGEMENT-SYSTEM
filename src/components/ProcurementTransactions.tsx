@@ -169,7 +169,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   </section>}
   {tab==="Purchase orders"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Purchase orders</h3><p>Multi-line draft purchase orders with per-item quantities, prices and tax calculations.</p></div></div>
    <form className="platform-form" onSubmit={createPO}><strong>Create purchase order</strong><div className="platform-form-grid">
-    <label>Company<select required value={po.company_id} onChange={e=>setPo({...po,company_id:e.target.value,supplier_id:""})}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>Company<select required value={po.company_id} onChange={e=>{setPo({...po,company_id:e.target.value,supplier_id:""});setPoLines([]);}}><option value="">Select company</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>Supplier<select required value={po.supplier_id} onChange={e=>setPo({...po,supplier_id:e.target.value})}><option value="">Select supplier</option>{eligibleSuppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
     <label>Item<select value={po.item_id} onChange={e=>{const i=items.find(x=>x.id===e.target.value);setPo({...po,item_id:e.target.value,unit_price:String(i?.standard_cost??0)});}}><option value="">Select item to add</option>{items.map(i=><option key={i.id} value={i.id}>{i.sku} · {i.name}</option>)}</select></label>
     <label>Quantity<input type="number" min="0.0001" step="0.0001" required value={po.quantity} onChange={e=>setPo({...po,quantity:e.target.value})}/></label>
