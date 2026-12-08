@@ -32,7 +32,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const [req,setReq]=useState({company_id:"",required_date:"",purpose:""});
  const [po,setPo]=useState({company_id:"",supplier_id:"",expected_date:"",currency:"USD",item_id:"",quantity:"1",unit_price:"0",tax_rate:"0"});
  const [poLines,setPoLines]=useState<Array<{item_id:string;quantity:string;unit_price:string;tax_rate:string}>>([]);
- const [receipt,setReceipt]=useState({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});
+ const [receipt,setReceipt]=useState({purchase_order_id:"",purchase_order_line_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});
  const [quarantineDraft,setQuarantineDraft]=useState({item_id:"",warehouse_id:"",quantity:"1"});
  const [busy,setBusy]=useState(false);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const load=useCallback(async()=>{
@@ -66,7 +66,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  const money=(n:number,c:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c||"USD",maximumFractionDigits:2}).format(Number(n||0));
  const eligibleSuppliers=suppliers.filter(s=>s.company_id===po.company_id);
  const eligibleWarehouses=warehouses.filter(w=>w.company_id===orders.find(o=>o.id===receipt.purchase_order_id)?.company_id);
- const receiptOrder=orders.find(o=>o.id===receipt.purchase_order_id);const receiptLine=receiptOrder?lines.find(l=>l.purchase_order_id===receiptOrder.id):undefined;const receiptItem=items.find(i=>i.id===receiptLine?.item_id);
+ const receiptOrder=orders.find(o=>o.id===receipt.purchase_order_id);const receiptLine=receiptOrder?lines.find(l=>l.id===receipt.purchase_order_line_id&&l.purchase_order_id===receiptOrder.id):undefined;const receiptItem=items.find(i=>i.id===receiptLine?.item_id);
  const eligibleReceiptLots=lots.filter(l=>l.item_id===receiptLine?.item_id&&(!l.expiry_date||l.expiry_date>=new Date().toISOString().slice(0,10)));const eligibleReceiptBins=bins.filter(b=>b.warehouse_id===receipt.warehouse_id);
  const returnItem=items.find(i=>i.id===returnDraft.item_id);const returnLots=lots.filter(l=>l.item_id===returnDraft.item_id&&l.status==="active");const returnBins=bins.filter(b=>b.warehouse_id===returnDraft.warehouse_id);const returnSerials=serials.filter(x=>x.item_id===returnDraft.item_id&&x.status==="available"&&x.warehouse_id===returnDraft.warehouse_id&&x.bin_id===(returnDraft.bin_id||null)&&x.lot_id===(returnDraft.lot_id||null));
  const orderLines=(id:string)=>lines.filter(l=>l.purchase_order_id===id);
@@ -74,10 +74,9 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   const gr=receipts.find(r=>r.id===rl.goods_receipt_id);
   const pol=lines.find(l=>l.id===rl.purchase_order_line_id);
   const order=pol?orders.find(o=>o.id===pol.purchase_order_id):undefined;
-  return gr?.status==="posted"&&order?.company_id===billDraft.company_id&&order?.supplier_id===billDraft.supplier_id&&["approved","partially_received","received"].includes(order.status);
+  return gr?.status==="posted"&&order?.company_id===billDraft.company_id&&order?.supplier_id===billDraft.supplier_id&&["open","approved","partially_received","received"].includes(order.status);
  });
  const selectedBillReceiptLine=receiptLines.find(rl=>rl.id===billLineDraft.receipt_line_id);
- const selectedBillPOLine=selectedBillReceiptLine?lines.find(l=>l.id===selectedBillReceiptLine.purchase_order_line_id):undefined;
  function addBillMatchLine(){
   const qty=Number(billLineDraft.quantity),price=Number(billLineDraft.unit_price),tax=Number(billLineDraft.tax_rate);
   if(!selectedBillReceiptLine||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||!Number.isFinite(tax)||tax<0||tax>100){setError("Select a posted goods-receipt line and enter valid invoice quantity, price and tax.");return;}
@@ -167,7 +166,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
  }
  async function createReceipt(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!supabase||!tenantId)return;
-  const order=orders.find(o=>o.id===receipt.purchase_order_id);const line=order?orderLines(order.id)[0]:undefined;
+  const order=orders.find(o=>o.id===receipt.purchase_order_id);const line=order?lines.find(l=>l.id===receipt.purchase_order_line_id&&l.purchase_order_id===order.id):undefined;
   const qty=Number(receipt.quantity),cost=Number(receipt.unit_cost);
   if(!order||!line||!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0){setError("Select a valid approved order and enter a positive received quantity.");return;}
   setBusy(true);setError("");setNotice("");
@@ -179,7 +178,7 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   if(lineError){await supabase.from("goods_receipts").delete().eq("id",header.id).eq("tenant_id",tenantId);setError("Receipt line could not be saved: "+lineError.message);setBusy(false);return;}
   const {error:postError}=await supabase.from("goods_receipts").update({status:"posted"}).eq("id",header.id).eq("tenant_id",tenantId);
   if(postError)setError("Receipt saved as draft but could not be posted: "+postError.message);
-  else{setNotice("Goods receipt posted. Stock ledger and warehouse balance updated in one database transaction.");setReceipt({purchase_order_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});}
+  else{setNotice("Goods receipt posted. Stock ledger and warehouse balance updated in one database transaction.");setReceipt({purchase_order_id:"",purchase_order_line_id:"",warehouse_id:"",received_date:new Date().toISOString().slice(0,10),quantity:"1",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});}
   await load();setBusy(false);
  }
  return <section className="platform-workspace">
@@ -208,7 +207,8 @@ export function ProcurementTransactions({initialTab="Purchase orders"}:{initialT
   </section>}
   {tab==="Goods receipts"&&<section className="panel platform-panel"><div className="panel-heading"><div><h3>Goods receiving</h3><p>Post approved purchase order receipts into warehouse stock. Over-receipt is blocked.</p></div></div>
    <form className="platform-form" onSubmit={createReceipt}><strong>Receive purchase order</strong><div className="platform-form-grid">
-    <label>Approved purchase order<select required value={receipt.purchase_order_id} onChange={e=>{const order=orders.find(o=>o.id===e.target.value);const line=order?orderLines(order.id)[0]:undefined;setReceipt({...receipt,purchase_order_id:e.target.value,warehouse_id:"",unit_cost:String(line?.unit_price??0),lot_id:"",bin_id:"",serial_numbers:""});}}><option value="">Select purchase order</option>{orders.filter(o=>["approved","partially_received","open"].includes(o.status)).map(o=><option key={o.id} value={o.id}>{o.po_no} · {supplierName(o.supplier_id)}</option>)}</select></label>
+    <label>Approved purchase order<select required value={receipt.purchase_order_id} onChange={e=>{setReceipt({...receipt,purchase_order_id:e.target.value,purchase_order_line_id:"",warehouse_id:"",unit_cost:"0",lot_id:"",bin_id:"",serial_numbers:""});}}><option value="">Select purchase order</option>{orders.filter(o=>["approved","partially_received","open"].includes(o.status)).map(o=><option key={o.id} value={o.id}>{o.po_no} · {supplierName(o.supplier_id)}</option>)}</select></label>
+    <label>Purchase order item line<select required value={receipt.purchase_order_line_id} onChange={e=>{const line=lines.find(x=>x.id===e.target.value);setReceipt({...receipt,purchase_order_line_id:e.target.value,unit_cost:String(line?.unit_price??0),lot_id:"",bin_id:"",serial_numbers:""});}}><option value="">Select PO item line</option>{(receiptOrder?orderLines(receiptOrder.id):[]).map(line=><option key={line.id} value={line.id}>{line.line_no}. {itemName(line.item_id)} · ordered {line.quantity} · received {receipts.filter(r=>r.purchase_order_id===receiptOrder?.id&&r.status==="posted").length? "partial / posted":"not yet received"}</option>)}</select></label>
     <label>Warehouse<select required value={receipt.warehouse_id} onChange={e=>setReceipt({...receipt,warehouse_id:e.target.value})}><option value="">Select warehouse</option>{eligibleWarehouses.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
     <label>Received date<input required type="date" value={receipt.received_date} onChange={e=>setReceipt({...receipt,received_date:e.target.value})}/></label>
     <label>Received quantity<input required type="number" min="0.0001" step="0.0001" value={receipt.quantity} onChange={e=>setReceipt({...receipt,quantity:e.target.value})}/></label>
